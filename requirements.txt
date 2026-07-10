@@ -1,0 +1,7 @@
+pywebview>=5.0
+pandas>=2.0
+numpy
+xlsxwriter>=3.1
+openpyxl>=3.1
+xlrd>=2.0
+requests>=2.28

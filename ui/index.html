@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Инкаб · Студия отчётов</title>
+<script src="chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#1a1d23; --steel:#5b6472; --paper:#f3f4f6; --card:#fff; --line:#e2e5ea;
+  --accent:#d81f26; --accent-deep:#a3151b; --accent-soft:#fdecec;
+  --ok:#177a4c; --warn:#a06b00; --side:#17191f; --side-2:#20232b;
+  --f-body:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+  --f-disp:'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif;
+  --f-mono:'Cascadia Mono','JetBrains Mono',Consolas,monospace;
+  --r:12px; --r-s:8px;
+  --sh:0 1px 2px rgba(20,23,30,.05),0 4px 14px rgba(20,23,30,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--f-body);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.5;display:flex;min-height:100vh;user-select:none}
+input,textarea,td,th,.tpl,.log,pre,#aiAnswer{user-select:text}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.hidden{display:none!important}
+
+/* сайдбар */
+.sidebar{width:250px;flex:0 0 250px;background:var(--side);color:#c6cbd4;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:11px;padding:20px 18px 4px}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-deep));color:#fff;font-family:var(--f-disp);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center}
+.brand-name{font-family:var(--f-disp);font-weight:700;font-size:14px;color:#fff;letter-spacing:.05em}
+.brand-sub{font-size:11.5px;color:#8b93a1;margin-top:1px}
+.fiber{height:2px;margin:15px 18px 8px;border-radius:2px;background:rgba(216,31,38,.18);position:relative;overflow:hidden}
+.fiber span{position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,#ff5a3c 35%,#ffd23c 50%,#ff5a3c 65%,transparent);animation:pulse 2.8s linear infinite}
+@keyframes pulse{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+@media (prefers-reduced-motion:reduce){.fiber span{animation:none;width:100%;opacity:.55}}
+.nav{display:flex;flex-direction:column;gap:2px;padding:8px 10px;flex:1}
+.nav-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;color:#c6cbd4;padding:10px;border-radius:10px;transition:background .15s,color .15s}
+.nav-btn .n{font-family:var(--f-mono);font-size:11px;color:#6b7280;width:22px;flex:0 0 auto}
+.nav-btn .t{font-weight:600;font-size:13.5px;display:block}
+.nav-btn .d{font-size:11px;color:#7d8492;display:block;margin-top:1px}
+.nav-btn:hover,.nav-btn.active{background:var(--side-2);color:#fff}
+.nav-btn.active .n{color:var(--accent)}
+.nav-sep{height:1px;background:#262a33;margin:6px 12px}
+.nav-btn.ai .n{color:#ffb347}
+.side-foot{padding:12px 14px;border-top:1px solid #262a33;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.side-foot .v{font-size:11px;color:#6b7280;line-height:1.45}
+.gear{background:none;border:1px solid #2c313b;color:#9aa2af;border-radius:8px;padding:6px 10px;font-size:12px}
+.gear:hover{color:#fff;border-color:#3a404c}
+
+/* рабочая область */
+main{flex:1;min-width:0;padding:26px 32px 60px;max-width:1280px}
+.sec{display:none}
+.sec.active{display:block;animation:fadein .18s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sec-head{margin-bottom:18px}
+.eyebrow{font-family:var(--f-mono);font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-disp);font-weight:700;font-size:21px;margin:5px 0 4px}
+.sec-head p{color:var(--steel);font-size:13px;max-width:720px}
+h3{font-size:13px;font-weight:700;margin-bottom:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:11px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:1060px){.grid2{grid-template-columns:1fr}}
+
+/* контролы */
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:13px;padding:8px 14px;border-radius:var(--r-s);transition:border-color .15s,background .15s}
+.btn:hover{border-color:#c3c9d2;background:#fafbfc}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-deep);border-color:var(--accent-deep)}
+.btn.ghost{border-style:dashed;color:var(--steel)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.danger:hover{border-color:var(--accent);color:var(--accent)}
+select,input[type=text],input[type=number],input[type=date],input[type=password],textarea{border:1px solid var(--line);border-radius:var(--r-s);padding:7px 9px;background:#fff;min-width:0}
+select:hover,input:hover,textarea:hover{border-color:#c3c9d2}
+textarea{resize:vertical;width:100%}
+label.lbl{display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);margin-bottom:6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--steel)}
+.warnline{font-size:12px;color:var(--warn)}
+
+/* файлы */
+.file-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:14px}
+.fcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.fcard:hover{border-color:#c3c9d2}
+.fcard.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fcard .fname{font-weight:700;font-size:13px;word-break:break-all;display:flex;gap:8px;justify-content:space-between}
+.fcard .fmeta{font-family:var(--f-mono);font-size:11px;color:var(--steel);margin:7px 0 9px}
+.fcard .fctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+.fcard select,.fcard input{font-size:12px;padding:4px 6px}
+.fcard input[type=number]{width:56px}
+.fcard .frm{background:none;border:0;color:#aab0ba;font-size:15px;line-height:1;padding:2px 4px;border-radius:4px}
+.fcard .frm:hover{color:var(--accent);background:var(--accent-soft)}
+
+/* таблицы */
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r-s);max-height:420px}
+.tbl-wrap.tall{max-height:540px}
+table.data{border-collapse:collapse;width:100%;font-family:var(--f-mono);font-size:12px;white-space:nowrap}
+table.data th{position:sticky;top:0;background:#f7f8fa;border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;font-weight:600;font-size:11px;z-index:1}
+table.data td{border-bottom:1px solid #eef0f3;padding:6px 10px;vertical-align:top}
+table.data tr:hover td{background:#fafbfc}
+table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.data tfoot td{position:sticky;bottom:0;background:#f7f8fa;border-top:2px solid var(--accent);font-weight:600}
+.tbadge{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.tbadge.number{background:#2456d6}.tbadge.date{background:#128a5a}.tbadge.text{background:#aab0ba}
+
+/* конструктор */
+.frow{display:grid;grid-template-columns:minmax(140px,1.3fr) minmax(110px,1fr) minmax(120px,1.2fr) 30px;gap:8px;margin-bottom:8px;align-items:center}
+.arow{display:grid;grid-template-columns:minmax(120px,1fr) minmax(140px,1.4fr) 30px;gap:8px;margin-bottom:8px;align-items:center}
+.crow{display:grid;grid-template-columns:minmax(140px,1fr) minmax(220px,2.2fr) 30px;gap:8px;margin-bottom:8px;align-items:center}
+.xbtn{background:none;border:0;color:#aab0ba;font-size:16px;line-height:1;border-radius:4px;padding:3px}
+.xbtn:hover{color:var(--accent);background:var(--accent-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:500}
+.chip:hover{border-color:#c3c9d2}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.on .ord{font-family:var(--f-mono);font-size:10px;color:#ffb3b6;margin-right:6px}
+details.card summary{cursor:pointer;font-size:13px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+details.card summary::before{content:'▸';color:var(--steel);transition:transform .15s}
+details.card[open] summary::before{transform:rotate(90deg)}
+.cols-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 16px;margin-top:13px}
+.cols-list label{font-size:12.5px;display:flex;gap:7px;align-items:center;cursor:pointer;font-family:var(--f-mono)}
+.buildbar{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.buildbar .grow{flex:1}
+#joinPanel{background:#fbfcfd;border:1px dashed #cdd3db;border-radius:var(--r-s);padding:12px;margin-top:10px}
+#joinPanel .jgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+
+/* отчёт */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .k{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--steel)}
+.kpi .v{font-family:var(--f-mono);font-weight:600;font-size:19px;margin-top:5px;font-variant-numeric:tabular-nums}
+.kpi.hot .v{color:var(--accent)}
+.chart-box{position:relative;height:320px}
+.rep-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#repName{min-width:260px;flex:1}
+.empty{border:1px dashed #cdd3db;border-radius:var(--r);padding:32px 20px;text-align:center;color:var(--steel);font-size:13px;background:#fbfcfd}
+.empty b{color:var(--ink)}
+
+/* шаблоны, лог автоматизации */
+.tpl{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #eef0f3}
+.tpl:last-child{border-bottom:0}
+.tpl .tname{font-weight:700;font-size:13.5px}
+.tpl .tmeta{font-family:var(--f-mono);font-size:11px;color:var(--steel);margin-top:3px}
+.tpl input.pat{font-family:var(--f-mono);font-size:11px;width:190px;padding:4px 7px}
+table.log{border-collapse:collapse;width:100%;font-size:12.5px}
+table.log th{text-align:left;font-size:11px;color:var(--steel);border-bottom:1px solid var(--line);padding:7px 10px}
+table.log td{border-bottom:1px solid #eef0f3;padding:7px 10px;vertical-align:top}
+.st{font-weight:700}
+.st.ok{color:var(--ok)}.st.err{color:var(--accent)}.st.skip{color:var(--warn)}
+
+/* ИИ */
+.ai-spark{color:#ffb347}
+#aiAnswer{white-space:pre-wrap;font-size:13.5px;line-height:1.6;background:#fbfcfd;border:1px solid var(--line);border-radius:var(--r-s);padding:14px;min-height:60px}
+
+/* модальное окно настроек */
+#modalBack{position:fixed;inset:0;background:rgba(23,25,31,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.3);width:520px;max-width:94vw;max-height:90vh;overflow:auto;padding:20px}
+.modal h2{font-family:var(--f-disp);font-size:16px;margin-bottom:4px}
+.modal .sub{font-size:12px;color:var(--steel);margin-bottom:14px}
+.modal .fld{margin-bottom:11px}
+.modal input,.modal select{width:100%}
+.modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+
+/* занятость и тосты */
+#busy{position:fixed;inset:0;background:rgba(243,244,246,.72);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;z-index:60}
+#busy .box{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:18px 26px;display:flex;align-items:center;gap:14px;font-weight:600}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--accent-soft);border-top-color:var(--accent);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#toastBox{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:99;max-width:360px}
+.toast{background:var(--ink);color:#fff;padding:11px 15px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:fadein .18s ease}
+.toast.warn{background:#7a5200}
+.toast.err{background:var(--accent-deep)}
+.toast.out{opacity:0;transition:opacity .3s}
+
+@media print{
+  .sidebar,#toastBox,#busy,.rep-actions,.no-print{display:none!important}
+  main{padding:0;max-width:none}
+  .sec{display:none!important}
+  #sec-report{display:block!important}
+  .card{box-shadow:none;break-inside:avoid}
+  .tbl-wrap{max-height:none;overflow:visible}
+  body{user-select:text}
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">И</div>
+    <div><div class="brand-name">ИНКАБ</div><div class="brand-sub">Студия отчётов · Desktop</div></div>
+  </div>
+  <div class="fiber"><span></span></div>
+  <nav class="nav">
+    <button class="nav-btn active" data-sec="data"><span class="n">01</span><span><span class="t">Данные</span><span class="d">выгрузки САП и Excel</span></span></button>
+    <button class="nav-btn" data-sec="build"><span class="n">02</span><span><span class="t">Конструктор</span><span class="d">фильтры, связки, формулы</span></span></button>
+    <button class="nav-btn" data-sec="report"><span class="n">03</span><span><span class="t">Отчёт</span><span class="d">таблица, график, Excel</span></span></button>
+    <button class="nav-btn" data-sec="tpl"><span class="n">04</span><span><span class="t">Шаблоны</span><span class="d">повторное применение</span></span></button>
+    <button class="nav-btn" data-sec="auto"><span class="n">05</span><span><span class="t">Автоматизация</span><span class="d">все отчёты одной кнопкой</span></span></button>
+    <div class="nav-sep"></div>
+    <button class="nav-btn ai" data-sec="ai"><span class="n">✦</span><span><span class="t">ИИ-ассистент</span><span class="d">отчёт по описанию словами</span></span></button>
+  </nav>
+  <div class="side-foot">
+    <div class="v" id="verLine">v2.0 · данные не покидают<br>этот компьютер</div>
+    <button class="gear" id="btnSettings" title="Настройки ИИ">⚙ Настройки</button>
+  </div>
+</aside>
+
+<main>
+
+<!-- 01 ДАННЫЕ -->
+<section id="sec-data" class="sec active">
+  <div class="sec-head">
+    <div class="eyebrow">Шаг 01</div>
+    <h1>Данные</h1>
+    <p>Добавьте одну или несколько выгрузок из САП (.xlsx, .xls, .csv). Приложение само определит листы, строку заголовков и типы колонок. Все вычисления выполняются локально.</p>
+  </div>
+  <div class="row" style="margin-bottom:14px">
+    <button class="btn primary" id="btnAddFiles" style="padding:11px 22px">＋ Добавить выгрузки</button>
+    <span class="hint">поддерживаются .xlsx · .xls · .csv (в т.ч. windows-1251), несколько файлов за раз</span>
+  </div>
+  <div id="fileList" class="file-grid"></div>
+  <div class="empty" id="dataEmpty">Файлы пока не добавлены. Нажмите <b>«＋ Добавить выгрузки»</b> — или сразу загляните в <b>✦ ИИ-ассистент</b>, когда данные будут на месте.</div>
+  <div class="card hidden" id="previewCard">
+    <div class="card-head">
+      <div>
+        <h3 id="previewTitle" style="margin-bottom:2px">Предпросмотр</h3>
+        <div class="hint" id="previewMeta"></div>
+      </div>
+      <span class="hint">● число&nbsp;&nbsp;● дата&nbsp;&nbsp;● текст — типы определены автоматически</span>
+    </div>
+    <div class="tbl-wrap"><table class="data" id="previewTable"></table></div>
+  </div>
+</section>
+
+<!-- 02 КОНСТРУКТОР -->
+<section id="sec-build" class="sec">
+  <div class="sec-head">
+    <div class="eyebrow">Шаг 02</div>
+    <h1>Конструктор отчёта</h1>
+    <p>Источник, связка справочника по ключу, вычисляемые колонки, фильтры и группировка. Без группировки — детальная таблица, с группировкой — свод с итогами.</p>
+  </div>
+
+  <div class="card">
+    <label class="lbl" for="cSource">Источник данных</label>
+    <div class="row">
+      <select id="cSource" style="min-width:340px;max-width:100%"></select>
+      <span class="hint" id="srcHint"></span>
+    </div>
+    <div id="joinPanel" class="hidden">
+      <div class="jgrid">
+        <div><label class="lbl">Основной файл</label><select id="jLeft" style="width:100%"></select></div>
+        <div><label class="lbl">Справочник (подтягивается)</label><select id="jRight" style="width:100%"></select></div>
+        <div><label class="lbl">Ключ в основном</label><select id="jLeftKey" style="width:100%"></select></div>
+        <div><label class="lbl">Ключ в справочнике</label><select id="jRightKey" style="width:100%"></select></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="lbl" style="margin:0">Режим</label>
+        <select id="jHow"><option value="left">все строки основного (LEFT)</option><option value="inner">только совпавшие (INNER)</option></select>
+        <span class="hint">аналог ВПР: колонки справочника добавятся к основному файлу</span>
+      </div>
+    </div>
+    <div class="warnline" id="srcWarn" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h3>Вычисляемые колонки <span class="hint" style="font-weight:400">— синтаксис: [Имя колонки], числа и + − * / ( ). Разность дат даёт дни: [Дата 1] − [Дата 2]</span></h3>
+    <div id="compBox"></div>
+    <button class="btn ghost sm" id="addCompBtn">+ Добавить колонку</button>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Фильтры</h3>
+      <div id="filtersBox"></div>
+      <button class="btn ghost sm" id="addFilterBtn">+ Добавить фильтр</button>
+    </div>
+    <div class="card">
+      <h3>Показатели <span class="hint" style="font-weight:400">— что считать</span></h3>
+      <div id="aggsBox"></div>
+      <button class="btn ghost sm" id="addAggBtn">+ Добавить показатель</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Группировка <span class="hint" style="font-weight:400">— порядок кликов = порядок группировки, до трёх уровней</span></h3>
+    <div class="chips" id="groupChips"></div>
+    <div class="row" style="margin-top:14px">
+      <label class="lbl" style="margin:0">Разворот по колонке</label>
+      <select id="pivotCol" style="min-width:220px"><option value="">— нет (обычный свод) —</option></select>
+      <span class="hint">свод «строки × колонки»: значения колонки станут столбцами, ячейки — первый показатель, плюс «Итого»</span>
+    </div>
+  </div>
+
+  <details class="card" id="detailBox">
+    <summary>Колонки детального режима <span class="hint" style="font-weight:400">— когда группировка и показатели не заданы</span></summary>
+    <div class="cols-list" id="detailCols"></div>
+  </details>
+
+  <div class="card buildbar">
+    <div>
+      <label class="lbl" for="sortField">Сортировка</label>
+      <div class="row">
+        <select id="sortField" style="min-width:200px"><option value="">— авто —</option></select>
+        <select id="sortDir"><option value="desc">по убыванию</option><option value="asc">по возрастанию</option></select>
+      </div>
+    </div>
+    <div class="grow"></div>
+    <button class="btn primary" id="buildBtn" style="padding:11px 24px">Построить отчёт →</button>
+  </div>
+</section>
+
+<!-- 03 ОТЧЁТ -->
+<section id="sec-report" class="sec">
+  <div class="sec-head">
+    <div class="eyebrow">Шаг 03</div>
+    <h1>Отчёт</h1>
+  </div>
+  <div class="empty" id="repEmpty">Отчёт ещё не построен. Добавьте данные на шаге <b>01</b> и настройте параметры на шаге <b>02</b> — или опишите нужный отчёт словами в <b>✦ ИИ-ассистенте</b>.</div>
+  <div id="repBody" class="hidden">
+    <div class="card no-print">
+      <div class="rep-actions">
+        <input type="text" id="repName" placeholder="Название отчёта — например: Просрочка по менеджерам">
+        <button class="btn" id="btnXlsx">Сохранить Excel</button>
+        <button class="btn" id="btnCsv">Сохранить CSV</button>
+        <button class="btn" id="btnPrint">Печать / PDF</button>
+        <button class="btn" id="btnSaveTpl">Сохранить как шаблон</button>
+      </div>
+    </div>
+    <div class="kpis" id="kpiRow"></div>
+    <div class="card hidden" id="chartCard">
+      <div class="card-head no-print">
+        <h3 style="margin:0">График</h3>
+        <div class="row">
+          <select id="chartType">
+            <option value="bar">Столбцы</option>
+            <option value="hbar">Столбцы горизонтально</option>
+            <option value="line">Линия</option>
+            <option value="pie">Круговая</option>
+          </select>
+          <select id="chartMetric"></select>
+        </div>
+      </div>
+      <div class="chart-box"><canvas id="chartCanvas"></canvas></div>
+      <div class="hint" id="chartHint" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="hint" id="repSrcLabel"></div>
+        <div class="hint" id="repNote"></div>
+      </div>
+      <div class="warnline" id="repWarn" style="margin-bottom:8px"></div>
+      <div class="tbl-wrap tall"><table class="data" id="repTable"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 ШАБЛОНЫ -->
+<section id="sec-tpl" class="sec">
+  <div class="sec-head">
+    <div class="eyebrow">Шаг 04</div>
+    <h1>Шаблоны отчётов</h1>
+    <p>Шаблон запоминает источник, связку, формулы, фильтры и график. Хранится JSON-файлом в папке <span style="font-family:var(--f-mono);font-size:12px">templates</span> рядом с приложением — папку можно раздать отделу. Маска файла нужна пакетному режиму (шаг 05): например «заказы_*.xlsx» возьмёт свежайшую выгрузку.</p>
+  </div>
+  <div class="card">
+    <div class="row no-print" style="margin-bottom:6px">
+      <button class="btn sm" id="btnTplFolder">Открыть папку шаблонов</button>
+    </div>
+    <div id="tplList"></div>
+    <div class="empty hidden" id="tplEmpty">Шаблонов пока нет. Постройте отчёт на шаге <b>03</b> и нажмите «Сохранить как шаблон».</div>
+  </div>
+</section>
+
+<!-- 05 АВТОМАТИЗАЦИЯ -->
+<section id="sec-auto" class="sec">
+  <div class="sec-head">
+    <div class="eyebrow">Шаг 05</div>
+    <h1>Автоматизация</h1>
+    <p>Скопируйте свежие выгрузки в рабочую папку и нажмите одну кнопку — приложение применит все шаблоны к подходящим файлам и разложит готовые Excel-отчёты в подпапку «Отчёты».</p>
+  </div>
+  <div class="card">
+    <label class="lbl">Папка с выгрузками</label>
+    <div class="row">
+      <input type="text" id="autoFolder" readonly placeholder="не выбрана" style="min-width:340px;flex:1">
+      <button class="btn" id="btnAutoPick">Выбрать папку</button>
+      <button class="btn primary" id="btnAutoRun" style="padding:10px 22px">▶ Собрать все отчёты</button>
+    </div>
+    <div class="hint" style="margin-top:8px" id="autoHint">Шаблоны со связкой или объединением в пакет не входят — их удобно собирать на шаге 02.</div>
+  </div>
+  <div class="card hidden" id="autoResCard">
+    <div class="card-head">
+      <h3 style="margin:0">Результат сборки</h3>
+      <button class="btn sm" id="btnOpenOut">Открыть папку «Отчёты»</button>
+    </div>
+    <table class="log" id="autoLog"></table>
+  </div>
+</section>
+
+<!-- ИИ-АССИСТЕНТ -->
+<section id="sec-ai" class="sec">
+  <div class="sec-head">
+    <div class="eyebrow"><span class="ai-spark">✦</span> ИИ-ассистент</div>
+    <h1>Отчёт по описанию словами</h1>
+    <p>Опишите, что нужно — ассистент сам соберёт конфигурацию в конструкторе и построит отчёт. Работает с текущим источником шага 02. Провайдер: <b id="aiProv">—</b> <button class="btn sm" id="btnAiSettings" style="margin-left:6px">настроить</button></p>
+  </div>
+  <div class="card">
+    <h3><span class="ai-spark">✦</span> Собрать отчёт</h3>
+    <textarea id="aiSuggestText" rows="3" placeholder="Например: покажи просрочку по менеджерам за июнь — количество заказов и сумма км, отсортируй по убыванию, график горизонтальными столбцами"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="btnAiSuggest">Собрать и построить →</button>
+      <span class="hint">ассистент видит только названия и типы колонок — сами данные не отправляются</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Спросить о данных отчёта</h3>
+    <textarea id="aiAskText" rows="2" placeholder="Например: у кого наибольшая просрочка и на сколько она выше средней?"></textarea>
+    <div class="row" style="margin-top:10px;margin-bottom:12px">
+      <button class="btn" id="btnAiAsk">Спросить</button>
+      <span class="hint">ассистенту передаётся построенный отчёт (до 200 строк свода) — не исходная выгрузка</span>
+    </div>
+    <div id="aiAnswer">Здесь появится ответ.</div>
+  </div>
+</section>
+
+</main>
+
+<!-- настройки -->
+<div id="modalBack" class="hidden">
+  <div class="modal">
+    <h2>Настройки ИИ</h2>
+    <div class="sub">Ключи хранятся локально в settings.json рядом с приложением и не логируются.</div>
+    <div class="fld"><label class="lbl">Провайдер</label>
+      <select id="setProvider">
+        <option value="gigachat">GigaChat (Сбер)</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="openai">OpenAI</option>
+        <option value="custom">Свой (OpenAI-совместимый)</option>
+      </select>
+    </div>
+    <div id="blkGiga">
+      <div class="fld"><label class="lbl">Ключ авторизации (Authorization key)</label><input type="password" id="gigKey"></div>
+      <div class="fld"><label class="lbl">Scope</label>
+        <select id="gigScope"><option>GIGACHAT_API_PERS</option><option>GIGACHAT_API_B2B</option><option>GIGACHAT_API_CORP</option></select></div>
+      <div class="fld"><label class="lbl">Модель</label><input type="text" id="gigModel" placeholder="GigaChat"></div>
+      <div class="fld"><label style="font-size:12.5px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="gigVerify"> Проверять TLS-сертификат (выключено из-за сертификатов Минцифры)</label></div>
+    </div>
+    <div id="blkDs" class="hidden">
+      <div class="fld"><label class="lbl">API-ключ</label><input type="password" id="dsKey"></div>
+      <div class="fld"><label class="lbl">Модель</label><input type="text" id="dsModel" placeholder="deepseek-chat"></div>
+    </div>
+    <div id="blkOa" class="hidden">
+      <div class="fld"><label class="lbl">API-ключ</label><input type="password" id="oaKey"></div>
+      <div class="fld"><label class="lbl">Модель</label><input type="text" id="oaModel" placeholder="gpt-4o-mini"></div>
+    </div>
+    <div id="blkCu" class="hidden">
+      <div class="fld"><label class="lbl">Base URL</label><input type="text" id="cuUrl" placeholder="https://host/v1"></div>
+      <div class="fld"><label class="lbl">API-ключ (если нужен)</label><input type="password" id="cuKey"></div>
+      <div class="fld"><label class="lbl">Модель</label><input type="text" id="cuModel"></div>
+    </div>
+    <div class="foot">
+      <button class="btn" id="btnSetClose">Отмена</button>
+      <button class="btn primary" id="btnSetSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div id="busy" class="hidden"><div class="box"><div class="spin"></div><span id="busyText">Считаю…</span></div></div>
+<div id="toastBox"></div>
+<script>
+'use strict';
+/* ── Каркас: вызовы API, форматирование, тосты, занятость ── */
+const $ = id => document.getElementById(id);
+const NUMF = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+const AGG_LABEL = { count: 'Количество', sum: 'Сумма', avg: 'Среднее', min: 'Минимум', max: 'Максимум', distinct: 'Уникальных' };
+const OPS = {
+  text: [['contains', 'содержит'], ['ncontains', 'не содержит'], ['eq', 'равно'], ['neq', 'не равно'], ['empty', 'пусто'], ['nempty', 'не пусто']],
+  number: [['eq', '='], ['neq', '≠'], ['gt', '>'], ['gte', '≥'], ['lt', '<'], ['lte', '≤'], ['empty', 'пусто'], ['nempty', 'не пусто']],
+  date: [['on', 'в дату'], ['after', 'не раньше'], ['before', 'не позже'], ['empty', 'пусто'], ['nempty', 'не пусто']]
+};
+const PROV_NAME = { gigachat: 'GigaChat (Сбер)', deepseek: 'DeepSeek', openai: 'OpenAI', custom: 'свой API' };
+const state = {
+  files: [], activeId: null,
+  curCols: [], curTypes: {},
+  groupsSel: [], detailSel: new Set(),
+  lastBuild: null, lastCfg: null, chart: null,
+  templates: [], settings: null, keysCache: {}, aggSeededFor: null, outDir: null
+};
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function fmtCell(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'object' && v && v.d) return v.d;
+  if (typeof v === 'number') return NUMF.format(v);
+  return String(v);
+}
+function toast(msg, kind) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (kind ? ' ' + kind : '');
+  t.textContent = msg;
+  $('toastBox').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 350); }, kind === 'err' ? 6000 : 3600);
+}
+function busy(t) { $('busyText').textContent = t || 'Считаю…'; $('busy').classList.remove('hidden'); }
+function unbusy() { $('busy').classList.add('hidden'); }
+function hasApi() { return !!(window.pywebview && window.pywebview.api); }
+async function call(name, ...args) {
+  if (!hasApi()) { toast('Интерфейс работает внутри приложения — запустите app.py', 'err'); throw new Error('no api'); }
+  let r;
+  try { r = await window.pywebview.api[name](...args); }
+  catch (e) { toast('Сбой вызова ' + name + ': ' + e, 'err'); throw e; }
+  if (r && r.error) { toast(r.error, 'err'); throw new Error(r.error); }
+  return r || {};
+}
+function optionExists(sel, val) { return [...sel.options].some(o => o.value === val); }
+function nameOf(fid) { const f = state.files.find(x => x.id === fid); return f ? f.name : ''; }
+
+/* ── Шаг 01: файлы и предпросмотр ── */
+async function addFiles() {
+  busy('Читаю файлы…');
+  try {
+    const r = await call('pick_files');
+    state.files = r.files || [];
+    (r.errors || []).forEach(e => toast(e, 'warn'));
+    if (state.files.length && (!state.activeId || !state.files.some(f => f.id === state.activeId)))
+      state.activeId = state.files[state.files.length - 1].id;
+    renderFiles();
+    refreshSourceSelect();
+    await renderPreview();
+    await describe();
+    if (r.added) toast('Добавлено файлов: ' + r.added);
+  } finally { unbusy(); }
+}
+function renderFiles() {
+  const box = $('fileList');
+  box.innerHTML = '';
+  $('dataEmpty').classList.toggle('hidden', state.files.length > 0);
+  state.files.forEach(f => {
+    const card = document.createElement('div');
+    card.className = 'fcard' + (f.id === state.activeId ? ' active' : '');
+    const head = document.createElement('div');
+    head.className = 'fname';
+    const nm = document.createElement('span'); nm.textContent = f.name;
+    const rm = document.createElement('button'); rm.className = 'frm'; rm.title = 'Убрать файл'; rm.textContent = '✕';
+    rm.addEventListener('click', async e => {
+      e.stopPropagation();
+      const r = await call('remove_file', f.id);
+      state.files = r.files || [];
+      if (state.activeId === f.id) state.activeId = state.files.length ? state.files[0].id : null;
+      renderFiles(); refreshSourceSelect(); await renderPreview(); await describe();
+    });
+    head.appendChild(nm); head.appendChild(rm);
+    const meta = document.createElement('div');
+    meta.className = 'fmeta';
+    meta.textContent = NUMF.format(f.rows) + ' строк · ' + f.cols + ' колонок';
+    const ctl = document.createElement('div');
+    ctl.className = 'fctl';
+    if (f.sheets.length > 1) {
+      const sel = document.createElement('select');
+      f.sheets.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = 'Лист: ' + s; sel.appendChild(o); });
+      sel.value = f.active_sheet;
+      sel.addEventListener('click', e => e.stopPropagation());
+      sel.addEventListener('change', async () => {
+        const r = await call('set_sheet', f.id, sel.value);
+        state.files = r.files || []; state.keysCache = {};
+        renderFiles(); await renderPreview(); await describe();
+      });
+      ctl.appendChild(sel);
+    }
+    const lab = document.createElement('span'); lab.textContent = 'заголовки в строке'; lab.className = 'hint';
+    const hr = document.createElement('input');
+    hr.type = 'number'; hr.min = 1; hr.max = 30; hr.value = f.header_row;
+    hr.addEventListener('click', e => e.stopPropagation());
+    hr.addEventListener('change', async () => {
+      const r = await call('set_header_row', f.id, parseInt(hr.value || '1', 10));
+      state.files = r.files || []; state.keysCache = {};
+      renderFiles(); await renderPreview(); await describe();
+    });
+    ctl.appendChild(lab); ctl.appendChild(hr);
+    card.appendChild(head); card.appendChild(meta); card.appendChild(ctl);
+    card.addEventListener('click', async () => { state.activeId = f.id; renderFiles(); await renderPreview(); });
+    box.appendChild(card);
+  });
+}
+async function renderPreview() {
+  const f = state.files.find(x => x.id === state.activeId);
+  if (!f) { $('previewCard').classList.add('hidden'); return; }
+  const r = await call('preview', f.id);
+  $('previewCard').classList.remove('hidden');
+  $('previewTitle').textContent = 'Предпросмотр: ' + f.name;
+  $('previewMeta').textContent = NUMF.format(r.total) + ' строк' +
+    (f.sheets.length > 1 ? ' · лист «' + f.active_sheet + '»' : '') + ' · заголовки в строке ' + f.header_row;
+  let h = '<thead><tr>';
+  r.cols.forEach(c => {
+    h += '<th class="' + (c.type === 'number' ? 'num' : '') + '"><span class="tbadge ' + c.type + '"></span>' + esc(c.name) + '</th>';
+  });
+  h += '</tr></thead><tbody>';
+  r.rows.forEach(row => {
+    h += '<tr>';
+    row.forEach((v, i) => { h += '<td class="' + (r.cols[i].type === 'number' ? 'num' : '') + '">' + esc(fmtCell(v)) + '</td>'; });
+    h += '</tr>';
+  });
+  h += '</tbody>';
+  $('previewTable').innerHTML = h;
+}
+
+/* ── Шаг 02: источник (файл / объединение / связка) ── */
+function refreshSourceSelect(skipChange) {
+  const sel = $('cSource');
+  const prev = sel.value;
+  sel.innerHTML = '';
+  state.files.forEach(f => {
+    const o = document.createElement('option');
+    o.value = 's:' + f.id;
+    o.textContent = '📄 ' + f.name + (f.sheets.length > 1 ? ' · ' + f.active_sheet : '');
+    sel.appendChild(o);
+  });
+  if (state.files.length > 1) {
+    const u = document.createElement('option'); u.value = 'union'; u.textContent = 'Σ Объединить совместимые файлы'; sel.appendChild(u);
+    const j = document.createElement('option'); j.value = 'join'; j.textContent = '⛓ Связка двух файлов по ключу (аналог ВПР)'; sel.appendChild(j);
+  }
+  if (prev && optionExists(sel, prev)) sel.value = prev;
+  else if (state.activeId && optionExists(sel, 's:' + state.activeId)) sel.value = 's:' + state.activeId;
+  // файлы для связки
+  ['jLeft', 'jRight'].forEach((id, k) => {
+    const js = $(id); const p = js.value; js.innerHTML = '';
+    state.files.forEach(f => { const o = document.createElement('option'); o.value = f.id; o.textContent = f.name; js.appendChild(o); });
+    if (p && optionExists(js, p)) js.value = p;
+    else if (state.files.length > 1) js.value = state.files[Math.min(k, state.files.length - 1)].id;
+  });
+  if (!skipChange) onSourceChanged();
+}
+async function fillJoinKeys(side, want) {
+  const fid = $(side === 'L' ? 'jLeft' : 'jRight').value;
+  const keySel = $(side === 'L' ? 'jLeftKey' : 'jRightKey');
+  const prev = want || keySel.value;
+  if (!fid) { keySel.innerHTML = ''; return; }
+  if (!state.keysCache[fid]) state.keysCache[fid] = (await call('columns', fid)).cols;
+  keySel.innerHTML = '';
+  state.keysCache[fid].forEach(c => {
+    const o = document.createElement('option'); o.value = c.name; o.textContent = c.name; keySel.appendChild(o);
+  });
+  if (prev && optionExists(keySel, prev)) keySel.value = prev;
+}
+function sourceCfg() {
+  const v = $('cSource').value;
+  if (v === 'union') return { mode: 'union' };
+  if (v === 'join') {
+    const L = $('jLeft').value, R = $('jRight').value;
+    return { mode: 'join', left: L, right: R, leftName: nameOf(L), rightName: nameOf(R),
+             left_on: $('jLeftKey').value, right_on: $('jRightKey').value, how: $('jHow').value };
+  }
+  const f = state.files.find(x => 's:' + x.id === v);
+  return f ? { mode: 'single', file_id: f.id, fileName: f.name, sheet: f.active_sheet, headerRow: f.header_row }
+           : { mode: 'single' };
+}
+async function onSourceChanged() {
+  const isJoin = $('cSource').value === 'join';
+  $('joinPanel').classList.toggle('hidden', !isJoin);
+  if (isJoin) { await fillJoinKeys('L'); await fillJoinKeys('R'); }
+  await describe();
+}
+
+/* ── Описание источника: колонки и типы (с учётом связки и формул) ── */
+async function describe() {
+  const hint = $('srcHint'), warn = $('srcWarn');
+  if (!state.files.length) {
+    state.curCols = []; state.curTypes = {};
+    hint.textContent = ''; warn.textContent = '';
+    renderFilters([]); renderAggs([]); renderGroupChips(); fillPivotCol(); renderDetailCols(); refreshSortOptions();
+    return;
+  }
+  const src = sourceCfg();
+  if (src.mode === 'join' && (!src.left || !src.right || !src.left_on || !src.right_on)) {
+    hint.textContent = 'выберите оба файла и ключи связки'; return;
+  }
+  let r;
+  try { r = await call('describe_source', src, computedList()); }
+  catch (e) { return; }
+  state.curCols = r.cols.map(c => c.name);
+  state.curTypes = {};
+  r.cols.forEach(c => { state.curTypes[c.name] = c.type; });
+  hint.textContent = NUMF.format(r.rows) + ' строк · ' + r.cols.length + ' колонок';
+  warn.textContent = (r.warnings || []).join('  ·  ');
+  state.groupsSel = state.groupsSel.filter(c => state.curCols.includes(c));
+  const keep = new Set([...state.detailSel].filter(c => state.curCols.includes(c)));
+  state.detailSel = keep.size ? keep : new Set(state.curCols);
+  const seedKey = $('cSource').value + '|' + JSON.stringify(computedList());
+  const aggsNow = readAggs();
+  renderFilters(readFilters());
+  renderAggs(aggsNow);
+  if (!aggsNow.length && state.curCols.length && state.aggSeededFor !== seedKey) {
+    addAggRow({ col: state.curCols[0], fn: 'count' });
+    state.aggSeededFor = seedKey;
+  }
+  renderGroupChips(); fillPivotCol(); renderDetailCols(); refreshSortOptions();
+}
+
+/* ── Вычисляемые колонки ── */
+function addCompRow(v) {
+  v = v || {};
+  const row = document.createElement('div');
+  row.className = 'crow';
+  const nm = document.createElement('input');
+  nm.type = 'text'; nm.placeholder = 'Название — например: Запас, дн'; nm.value = v.name || '';
+  const ex = document.createElement('input');
+  ex.type = 'text'; ex.placeholder = '[Дата отгрузки] - [Дата выпуска]'; ex.value = v.expr || '';
+  ex.style.fontFamily = 'var(--f-mono)'; ex.style.fontSize = '12px';
+  const x = document.createElement('button'); x.className = 'xbtn'; x.textContent = '✕'; x.title = 'Убрать';
+  x.addEventListener('click', () => { row.remove(); describe(); });
+  nm.addEventListener('change', describe);
+  ex.addEventListener('change', describe);
+  row.appendChild(nm); row.appendChild(ex); row.appendChild(x);
+  $('compBox').appendChild(row);
+}
+function computedList() {
+  const out = [];
+  $('compBox').querySelectorAll('.crow').forEach(r => {
+    const i = r.querySelectorAll('input');
+    if (i[0].value.trim() || i[1].value.trim()) out.push({ name: i[0].value.trim(), expr: i[1].value.trim() });
+  });
+  return out;
+}
+
+/* ── Фильтры ── */
+function fnsForType(t) { return t === 'number' ? ['count', 'sum', 'avg', 'min', 'max', 'distinct'] : t === 'date' ? ['count', 'min', 'max', 'distinct'] : ['count', 'distinct']; }
+function addFilterRow(v) {
+  v = v || {};
+  const row = document.createElement('div');
+  row.className = 'frow';
+  const colS = document.createElement('select');
+  state.curCols.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; colS.appendChild(o); });
+  if (v.col && optionExists(colS, v.col)) colS.value = v.col;
+  const opS = document.createElement('select');
+  const valWrap = document.createElement('div');
+  const x = document.createElement('button'); x.className = 'xbtn'; x.textContent = '✕'; x.title = 'Убрать';
+  x.addEventListener('click', () => row.remove());
+  function fillOps(keepOp) {
+    const t = state.curTypes[colS.value] || 'text';
+    opS.innerHTML = '';
+    OPS[t].forEach(p => { const o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; opS.appendChild(o); });
+    if (keepOp && optionExists(opS, keepOp)) opS.value = keepOp;
+    fillVal();
+  }
+  function fillVal(keep) {
+    const t = state.curTypes[colS.value] || 'text';
+    const noVal = opS.value === 'empty' || opS.value === 'nempty';
+    valWrap.innerHTML = '';
+    if (noVal) return;
+    const inp = document.createElement('input');
+    inp.type = t === 'number' ? 'number' : t === 'date' ? 'date' : 'text';
+    if (t === 'number') inp.step = 'any';
+    inp.placeholder = 'значение';
+    inp.style.width = '100%';
+    if (keep !== undefined) inp.value = keep;
+    valWrap.appendChild(inp);
+  }
+  colS.addEventListener('change', () => fillOps());
+  opS.addEventListener('change', () => {
+    const cur = valWrap.querySelector('input');
+    fillVal(cur ? cur.value : undefined);
+  });
+  fillOps(v.op);
+  if (v.val !== undefined) { const i = valWrap.querySelector('input'); if (i) i.value = v.val; }
+  row.appendChild(colS); row.appendChild(opS); row.appendChild(valWrap); row.appendChild(x);
+  $('filtersBox').appendChild(row);
+}
+function readFilters() {
+  const out = [];
+  $('filtersBox').querySelectorAll('.frow').forEach(r => {
+    const sels = r.querySelectorAll('select');
+    const inp = r.querySelector('input');
+    out.push({ col: sels[0].value, op: sels[1].value, val: inp ? inp.value : '' });
+  });
+  return out;
+}
+function renderFilters(list) {
+  $('filtersBox').innerHTML = '';
+  (list || []).filter(f => !f.col || state.curCols.includes(f.col)).forEach(f => addFilterRow(f));
+}
+
+/* ── Показатели ── */
+function addAggRow(v) {
+  v = v || {};
+  const row = document.createElement('div');
+  row.className = 'arow';
+  const fnS = document.createElement('select');
+  const colS = document.createElement('select');
+  state.curCols.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; colS.appendChild(o); });
+  if (v.col && optionExists(colS, v.col)) colS.value = v.col;
+  function fillFns(keep) {
+    const t = state.curTypes[colS.value] || 'text';
+    fnS.innerHTML = '';
+    fnsForType(t).forEach(fn => { const o = document.createElement('option'); o.value = fn; o.textContent = AGG_LABEL[fn]; fnS.appendChild(o); });
+    if (keep && optionExists(fnS, keep)) fnS.value = keep;
+  }
+  colS.addEventListener('change', () => { fillFns(fnS.value); refreshSortOptions(); });
+  fnS.addEventListener('change', refreshSortOptions);
+  fillFns(v.fn);
+  const x = document.createElement('button'); x.className = 'xbtn'; x.textContent = '✕'; x.title = 'Убрать';
+  x.addEventListener('click', () => { row.remove(); refreshSortOptions(); });
+  row.appendChild(fnS); row.appendChild(colS); row.appendChild(x);
+  $('aggsBox').appendChild(row);
+}
+function readAggs() {
+  const out = [];
+  $('aggsBox').querySelectorAll('.arow').forEach(r => {
+    const s = r.querySelectorAll('select');
+    out.push({ fn: s[0].value, col: s[1].value });
+  });
+  return out;
+}
+function renderAggs(list) {
+  $('aggsBox').innerHTML = '';
+  (list || []).filter(a => !a.col || state.curCols.includes(a.col)).forEach(a => addAggRow(a));
+}
+
+/* ── Группировка, детальные колонки, сортировка ── */
+function renderGroupChips() {
+  const box = $('groupChips');
+  box.innerHTML = '';
+  if (!state.curCols.length) { box.innerHTML = '<span class="hint">выберите источник данных выше</span>'; return; }
+  state.curCols.forEach(c => {
+    const b = document.createElement('button');
+    const idx = state.groupsSel.indexOf(c);
+    b.className = 'chip' + (idx >= 0 ? ' on' : '');
+    if (idx >= 0) {
+      const s = document.createElement('span'); s.className = 'ord'; s.textContent = String(idx + 1);
+      b.appendChild(s);
+    }
+    b.appendChild(document.createTextNode(c));
+    b.addEventListener('click', () => {
+      const i = state.groupsSel.indexOf(c);
+      if (i >= 0) state.groupsSel.splice(i, 1);
+      else if (state.groupsSel.length >= 3) { toast('Не более трёх уровней группировки', 'warn'); return; }
+      else state.groupsSel.push(c);
+      renderGroupChips(); refreshSortOptions();
+    });
+    box.appendChild(b);
+  });
+}
+function renderDetailCols() {
+  const box = $('detailCols');
+  box.innerHTML = '';
+  state.curCols.forEach(c => {
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = state.detailSel.has(c);
+    cb.addEventListener('change', () => {
+      if (cb.checked) state.detailSel.add(c); else state.detailSel.delete(c);
+      refreshSortOptions();
+    });
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(c));
+    box.appendChild(lab);
+  });
+}
+function fillPivotCol() {
+  const sel = $('pivotCol');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— нет (обычный свод) —</option>';
+  state.curCols.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+  if (prev && optionExists(sel, prev)) sel.value = prev;
+}
+function refreshSortOptions() {
+  const sel = $('sortField');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— авто —</option>';
+  const aggs = readAggs().filter(a => a.col && a.fn);
+  let opts = state.groupsSel.concat(aggs.map(a => AGG_LABEL[a.fn] + ': ' + a.col));
+  if (!opts.length) opts = [...state.detailSel];
+  opts.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+  if (prev && optionExists(sel, prev)) sel.value = prev;
+}
+</script>
+<script>
+'use strict';
+/* ── Построение отчёта ── */
+function currentCfg() {
+  return {
+    v: 2,
+    source: sourceCfg(),
+    computed: computedList(),
+    filters: readFilters().filter(f => f.col && f.op),
+    groups: state.groupsSel.slice(),
+    aggs: readAggs().filter(a => a.col && a.fn),
+    detailCols: [...state.detailSel],
+    pivot: $('pivotCol').value ? { col: $('pivotCol').value } : null,
+    sort: { field: $('sortField').value, dir: $('sortDir').value },
+    chart: { type: $('chartType').value, metric: $('chartMetric').value },
+    repName: $('repName').value
+  };
+}
+async function buildReport() {
+  if (!state.files.length) { toast('Сначала добавьте выгрузки на шаге 01', 'warn'); go('data'); return; }
+  const src = sourceCfg();
+  if (src.mode === 'join' && (!src.left_on || !src.right_on)) { toast('Укажите ключи связки', 'warn'); go('build'); return; }
+  const cfg = currentCfg();
+  busy('Строю отчёт…');
+  try {
+    const r = await call('build', cfg);
+    state.lastBuild = r;
+    state.lastCfg = cfg;
+    renderReport();
+    go('report');
+  } finally { unbusy(); }
+}
+function addKpi(box, label, val, hot) {
+  const d = document.createElement('div');
+  d.className = 'kpi' + (hot ? ' hot' : '');
+  const k = document.createElement('div'); k.className = 'k'; k.textContent = label;
+  const v = document.createElement('div'); v.className = 'v'; v.textContent = val;
+  d.appendChild(k); d.appendChild(v);
+  box.appendChild(d);
+}
+function renderReport() {
+  const r = state.lastBuild, cfg = state.lastCfg;
+  if (!r) return;
+  $('repEmpty').classList.add('hidden');
+  $('repBody').classList.remove('hidden');
+  $('repSrcLabel').textContent = 'Источник: ' + r.label + ' · сформирован ' +
+    new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  $('repWarn').textContent = (r.warnings || []).join('  ·  ');
+  const k = $('kpiRow'); k.innerHTML = '';
+  addKpi(k, 'Строк в источнике', NUMF.format(r.src_count), false);
+  addKpi(k, 'После фильтров', NUMF.format(r.filtered_count), r.filtered_count < r.src_count);
+  const grouped = (r.mode === 'grouped' || r.mode === 'pivot') && (cfg.groups || []).length > 0;
+  if (grouped) addKpi(k, 'Групп', NUMF.format(r.total_rows), false);
+  if (r.totals) Object.keys(r.totals).slice(0, 3).forEach(l => addKpi(k, l, fmtCell(r.totals[l]), false));
+  // таблица
+  const cols = r.out_cols;
+  let h = '<thead><tr>';
+  cols.forEach(c => { h += '<th class="' + (c.type === 'number' ? 'num' : '') + '">' + esc(c.name) + '</th>'; });
+  h += '</tr></thead><tbody>';
+  r.rows.forEach(row => {
+    h += '<tr>';
+    row.forEach((v, i) => { h += '<td class="' + (cols[i].type === 'number' ? 'num' : '') + '">' + esc(fmtCell(v)) + '</td>'; });
+    h += '</tr>';
+  });
+  h += '</tbody>';
+  if (grouped && r.totals) {
+    h += '<tfoot><tr><td colspan="' + cfg.groups.length + '">Итого</td>';
+    cols.slice(cfg.groups.length).forEach(c => {
+      h += '<td class="num">' + esc(fmtCell(r.totals[c.name] !== undefined ? r.totals[c.name] : null)) + '</td>';
+    });
+    h += '</tr></tfoot>';
+  }
+  $('repTable').innerHTML = h;
+  $('repNote').textContent = r.total_rows > r.rows.length
+    ? 'Показаны первые ' + NUMF.format(r.rows.length) + ' из ' + NUMF.format(r.total_rows) + ' — Excel содержит все'
+    : NUMF.format(r.total_rows) + ' строк';
+  // метрики графика
+  const cm = $('chartMetric');
+  cm.innerHTML = '';
+  if (grouped) {
+    cols.slice(cfg.groups.length).filter(c => c.type === 'number').forEach(c => {
+      const o = document.createElement('option'); o.value = c.name; o.textContent = c.name; cm.appendChild(o);
+    });
+    if (cfg.chart && cfg.chart.metric && optionExists(cm, cfg.chart.metric)) cm.value = cfg.chart.metric;
+  }
+  drawChart();
+}
+
+/* ── График ── */
+const PALETTE = ['#d81f26', '#2456d6', '#128a5a', '#c07b00', '#7a3ff2', '#0d8f99', '#c2410c', '#5b6472', '#a3195b', '#3f6212', '#1e6091', '#7f1d1d'];
+function drawChart() {
+  if (state.chart) { state.chart.destroy(); state.chart = null; }
+  const r = state.lastBuild, cfg = state.lastCfg;
+  const card = $('chartCard');
+  const grouped = r && (r.mode === 'grouped' || r.mode === 'pivot') && cfg && (cfg.groups || []).length > 0;
+  const metric = $('chartMetric').value;
+  if (!grouped || !metric) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  $('chartHint').textContent = '';
+  if (typeof Chart === 'undefined') { $('chartHint').textContent = 'Библиотека графиков не найдена (ui/chart.umd.min.js).'; return; }
+  const names = r.out_cols.map(c => c.name);
+  const mIdx = names.indexOf(metric);
+  const gIdx = cfg.groups.map(g => names.indexOf(g));
+  const type = $('chartType').value;
+  let items = r.rows
+    .map(row => ({ label: gIdx.map(i => fmtCell(row[i])).join(' · '), v: typeof row[mIdx] === 'number' ? row[mIdx] : null }))
+    .filter(x => x.v !== null);
+  if (!items.length) { $('chartHint').textContent = 'Для показателя «' + metric + '» нет числовых значений.'; return; }
+  items.sort((a, b) => b.v - a.v);
+  const cap = type === 'pie' ? 12 : 40;
+  if (items.length > cap) {
+    $('chartHint').textContent = 'Показаны первые ' + cap + ' групп из ' + items.length + ' (по убыванию значения)';
+    items = items.slice(0, cap);
+  }
+  const mono = { family: "'Cascadia Mono', Consolas, monospace", size: 11 };
+  const ds = {
+    label: metric,
+    data: items.map(x => x.v),
+    backgroundColor: type === 'pie' ? items.map((_, i) => PALETTE[i % PALETTE.length]) : 'rgba(216,31,38,.78)',
+    borderColor: type === 'line' ? '#d81f26' : '#a3151b',
+    borderWidth: type === 'line' ? 2 : 1,
+    tension: .25, fill: false, pointRadius: 3
+  };
+  let scales = {};
+  if (type !== 'pie') {
+    const val = { ticks: { font: mono, callback: v => NUMF.format(v) }, grid: { color: '#eef0f3' } };
+    const cat = { ticks: { font: mono, autoSkip: true, maxRotation: 60 }, grid: { display: false } };
+    scales = type === 'hbar' ? { x: val, y: cat } : { x: cat, y: val };
+  }
+  state.chart = new Chart($('chartCanvas').getContext('2d'), {
+    type: type === 'hbar' ? 'bar' : type,
+    data: { labels: items.map(x => x.label), datasets: [ds] },
+    options: {
+      indexAxis: type === 'hbar' ? 'y' : 'x',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: type === 'pie', position: 'right' } },
+      scales
+    }
+  });
+}
+
+/* ── Экспорт ── */
+async function doExport(kind) {
+  if (!state.lastBuild) { toast('Сначала постройте отчёт', 'warn'); return; }
+  const name = $('repName').value.trim() || 'Отчёт';
+  busy(kind === 'xlsx' ? 'Сохраняю Excel…' : 'Сохраняю CSV…');
+  try {
+    const r = await call(kind === 'xlsx' ? 'export_excel' : 'export_csv', name);
+    if (r.cancelled) return;
+    toast('Сохранено: ' + r.path);
+    await call('open_path', r.path);
+  } finally { unbusy(); }
+}
+
+/* ── Шаблоны ── */
+function tplSource(src) {
+  if (!src) return { mode: 'single' };
+  if (src.mode === 'union') return { mode: 'union' };
+  if (src.mode === 'join')
+    return { mode: 'join', leftName: src.leftName, rightName: src.rightName,
+             left_on: src.left_on, right_on: src.right_on, how: src.how };
+  return { mode: 'single', fileName: src.fileName, sheet: src.sheet, headerRow: src.headerRow };
+}
+async function saveTemplate() {
+  if (!state.lastBuild || !state.lastCfg) { toast('Сначала постройте отчёт', 'warn'); return; }
+  const name = $('repName').value.trim();
+  if (!name) { toast('Дайте отчёту название — оно станет именем шаблона', 'warn'); $('repName').focus(); return; }
+  const cfg = currentCfg();
+  const old = state.templates.find(t => t.name === name);
+  const tpl = Object.assign({}, cfg, { name, source: tplSource(cfg.source),
+                                       filePattern: old ? (old.filePattern || '') : '' });
+  const r = await call('template_save', tpl);
+  state.templates = r.templates || [];
+  renderTemplates();
+  toast('Шаблон «' + name + '» сохранён — шаг 04');
+}
+async function loadTemplates() {
+  const r = await call('templates_list');
+  state.templates = r.templates || [];
+  renderTemplates();
+}
+function tplMeta(t) {
+  const s = t.source || {};
+  const srcTxt = s.mode === 'union' ? 'объединение файлов'
+    : s.mode === 'join' ? 'связка: ' + (s.leftName || '?') + ' ← ' + (s.rightName || '?')
+    : (s.fileName || 'файл');
+  return srcTxt + ' · фильтров: ' + (t.filters || []).length +
+    ' · группировка: ' + ((t.groups || []).join(', ') || '—') +
+    ' · показателей: ' + (t.aggs || []).length;
+}
+function renderTemplates() {
+  const box = $('tplList');
+  box.innerHTML = '';
+  $('tplEmpty').classList.toggle('hidden', state.templates.length > 0);
+  state.templates.forEach(t => {
+    const row = document.createElement('div'); row.className = 'tpl';
+    const left = document.createElement('div');
+    const nm = document.createElement('div'); nm.className = 'tname'; nm.textContent = t.name;
+    const meta = document.createElement('div'); meta.className = 'tmeta'; meta.textContent = tplMeta(t);
+    left.appendChild(nm); left.appendChild(meta);
+    const btns = document.createElement('div'); btns.className = 'row';
+    const pat = document.createElement('input');
+    pat.type = 'text'; pat.className = 'pat'; pat.placeholder = 'маска: заказы_*.xlsx';
+    pat.value = t.filePattern || ''; pat.title = 'Маска файла для пакетного режима (шаг 05)';
+    pat.addEventListener('change', async () => {
+      t.filePattern = pat.value.trim();
+      await call('template_save', t);
+      toast('Маска для «' + t.name + '» сохранена');
+    });
+    const bA = document.createElement('button'); bA.className = 'btn primary sm'; bA.textContent = 'Применить';
+    bA.addEventListener('click', () => applyTemplate(t));
+    const bD = document.createElement('button'); bD.className = 'btn danger sm'; bD.textContent = 'Удалить';
+    bD.addEventListener('click', async () => {
+      const r = await call('template_delete', t._file);
+      state.templates = r.templates || [];
+      renderTemplates();
+    });
+    btns.appendChild(pat); btns.appendChild(bA); btns.appendChild(bD);
+    row.appendChild(left); row.appendChild(btns);
+    box.appendChild(row);
+  });
+}
+function findByName(name) { return state.files.find(f => f.name === name) || null; }
+async function applyTemplate(t) {
+  if (!state.files.length) { toast('Сначала добавьте выгрузки на шаге 01', 'warn'); go('data'); return; }
+  const s = t.source || {};
+  refreshSourceSelect(true);
+  const sel = $('cSource');
+  if (s.mode === 'union') {
+    if (!optionExists(sel, 'union')) { toast('Шаблон требует несколько файлов с одинаковой структурой', 'err'); return; }
+    sel.value = 'union';
+    $('joinPanel').classList.add('hidden');
+  } else if (s.mode === 'join') {
+    const L = findByName(s.leftName), R = findByName(s.rightName);
+    if (!L || !R) { toast('Для связки загрузите файлы «' + (s.leftName || '?') + '» и «' + (s.rightName || '?') + '»', 'err'); return; }
+    sel.value = 'join';
+    $('joinPanel').classList.remove('hidden');
+    $('jLeft').value = L.id; $('jRight').value = R.id;
+    await fillJoinKeys('L', s.left_on); await fillJoinKeys('R', s.right_on);
+    $('jHow').value = s.how === 'inner' ? 'inner' : 'left';
+  } else {
+    let f = s.fileName ? findByName(s.fileName) : null;
+    if (!f && state.files.length === 1) {
+      f = state.files[0];
+      if (s.fileName) toast('Файл «' + s.fileName + '» не найден — применяю к загруженному', 'warn');
+    }
+    if (!f) { toast('Загрузите файл «' + (s.fileName || '?') + '» или оставьте один файл', 'err'); return; }
+    if (s.sheet && f.sheets.includes(s.sheet) && f.active_sheet !== s.sheet) {
+      const r = await call('set_sheet', f.id, s.sheet); state.files = r.files || [];
+    }
+    if (s.headerRow && f.header_row !== s.headerRow) {
+      const r = await call('set_header_row', f.id, s.headerRow); state.files = r.files || [];
+    }
+    state.activeId = f.id;
+    renderFiles(); refreshSourceSelect(true);
+    sel.value = 's:' + f.id;
+    $('joinPanel').classList.add('hidden');
+  }
+  $('compBox').innerHTML = '';
+  (t.computed || []).forEach(c => addCompRow(c));
+  await describe();
+  const need = new Set();
+  (t.groups || []).forEach(c => need.add(c));
+  (t.filters || []).forEach(f => { if (f.col) need.add(f.col); });
+  (t.aggs || []).forEach(a => { if (a.col) need.add(a.col); });
+  if (t.pivot && t.pivot.col) need.add(t.pivot.col);
+  const missing = [...need].filter(c => !state.curCols.includes(c));
+  if (missing.length) { toast('В данных нет колонок: ' + missing.join(', '), 'err'); return; }
+  state.groupsSel = (t.groups || []).slice();
+  renderFilters(t.filters || []);
+  renderAggs(t.aggs || []);
+  state.detailSel = new Set((t.detailCols && t.detailCols.length ? t.detailCols : state.curCols)
+    .filter(c => state.curCols.includes(c)));
+  renderGroupChips(); fillPivotCol(); renderDetailCols(); refreshSortOptions();
+  $('pivotCol').value = (t.pivot && t.pivot.col && optionExists($('pivotCol'), t.pivot.col)) ? t.pivot.col : '';
+  if (t.sort) {
+    if (optionExists($('sortField'), t.sort.field || '')) $('sortField').value = t.sort.field || '';
+    $('sortDir').value = t.sort.dir === 'asc' ? 'asc' : 'desc';
+  }
+  if (t.chart && t.chart.type) $('chartType').value = t.chart.type;
+  $('repName').value = t.repName || t.name;
+  await buildReport();
+  if (t.chart && t.chart.metric && optionExists($('chartMetric'), t.chart.metric)) {
+    $('chartMetric').value = t.chart.metric;
+    drawChart();
+  }
+  toast('Шаблон «' + t.name + '» применён');
+}
+
+/* ── Автоматизация ── */
+function renderLog(log) {
+  const tb = $('autoLog');
+  let h = '<thead><tr><th style="width:30%">Шаблон</th><th style="width:14%">Статус</th><th>Примечание</th><th style="width:90px"></th></tr></thead><tbody>';
+  tb.innerHTML = h + '</tbody>';
+  const body = tb.querySelector('tbody');
+  (log || []).forEach(l => {
+    const tr = document.createElement('tr');
+    const cls = l.status === 'готов' ? 'ok' : l.status === 'ошибка' ? 'err' : 'skip';
+    const td1 = document.createElement('td'); td1.textContent = l.tpl;
+    const td2 = document.createElement('td'); td2.innerHTML = '<span class="st ' + cls + '">' + esc(l.status) + '</span>';
+    const td3 = document.createElement('td'); td3.textContent = l.note || '';
+    const td4 = document.createElement('td');
+    if (l.path) {
+      const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Открыть';
+      b.addEventListener('click', () => call('open_path', l.path));
+      td4.appendChild(b);
+    }
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+    body.appendChild(tr);
+  });
+}
+async function autoRun() {
+  busy('Собираю отчёты по всем шаблонам…');
+  try {
+    const r = await call('batch_run', $('autoFolder').value || null);
+    if (r.folder) $('autoFolder').value = r.folder;
+    state.outDir = r.out_dir;
+    renderLog(r.log);
+    $('autoResCard').classList.remove('hidden');
+    const okN = (r.log || []).filter(l => l.status === 'готов').length;
+    toast('Готово: ' + okN + ' из ' + (r.log || []).length + ' отчётов');
+  } finally { unbusy(); }
+}
+
+/* ── ИИ-ассистент ── */
+function updProvLabel() {
+  const p = state.settings && state.settings.ai ? state.settings.ai.provider : null;
+  $('aiProv').textContent = PROV_NAME[p] || '—';
+}
+async function aiSuggest() {
+  const text = $('aiSuggestText').value.trim();
+  if (!text) { toast('Опишите, какой отчёт нужен', 'warn'); return; }
+  if (!state.files.length) { toast('Сначала добавьте выгрузки на шаге 01', 'warn'); go('data'); return; }
+  const src = sourceCfg();
+  if (src.mode === 'join' && (!src.left_on || !src.right_on)) { toast('На шаге 02 укажите ключи связки', 'warn'); go('build'); return; }
+  let cfg;
+  busy('✦ ИИ подбирает конфигурацию…');
+  try { cfg = (await call('ai_suggest', text, src, computedList())).config; }
+  finally { unbusy(); }
+  if (!cfg) return;
+  state.groupsSel = (cfg.groups || []).filter(c => state.curCols.includes(c)).slice(0, 3);
+  renderFilters(cfg.filters || []);
+  renderAggs(cfg.aggs || []);
+  if (cfg.detailCols && cfg.detailCols.length)
+    state.detailSel = new Set(cfg.detailCols.filter(c => state.curCols.includes(c)));
+  renderGroupChips(); fillPivotCol(); renderDetailCols(); refreshSortOptions();
+  $('pivotCol').value = (cfg.pivot && cfg.pivot.col && optionExists($('pivotCol'), cfg.pivot.col)) ? cfg.pivot.col : '';
+  if (cfg.sort && optionExists($('sortField'), cfg.sort.field || '')) $('sortField').value = cfg.sort.field || '';
+  if (cfg.sort) $('sortDir').value = cfg.sort.dir === 'asc' ? 'asc' : 'desc';
+  if (cfg.chart && cfg.chart.type && optionExists($('chartType'), cfg.chart.type)) $('chartType').value = cfg.chart.type;
+  if (cfg.repName) $('repName').value = cfg.repName;
+  await buildReport();
+  if (cfg.chart && cfg.chart.metric && optionExists($('chartMetric'), cfg.chart.metric)) {
+    $('chartMetric').value = cfg.chart.metric;
+    drawChart();
+  }
+  toast('✦ Отчёт собран по описанию — параметры можно уточнить на шаге 02');
+}
+async function aiAsk() {
+  const q = $('aiAskText').value.trim();
+  if (!q) { toast('Задайте вопрос', 'warn'); return; }
+  busy('✦ ИИ анализирует отчёт…');
+  try {
+    const r = await call('ai_ask', q);
+    $('aiAnswer').textContent = r.answer || '—';
+  } finally { unbusy(); }
+}
+
+/* ── Настройки ── */
+function showProviderBlock() {
+  const p = $('setProvider').value;
+  $('blkGiga').classList.toggle('hidden', p !== 'gigachat');
+  $('blkDs').classList.toggle('hidden', p !== 'deepseek');
+  $('blkOa').classList.toggle('hidden', p !== 'openai');
+  $('blkCu').classList.toggle('hidden', p !== 'custom');
+}
+function openSettings() {
+  const a = (state.settings && state.settings.ai) || {};
+  $('setProvider').value = a.provider || 'gigachat';
+  const g = a.gigachat || {}, d = a.deepseek || {}, o = a.openai || {}, c = a.custom || {};
+  $('gigKey').value = g.auth_key || ''; $('gigScope').value = g.scope || 'GIGACHAT_API_PERS';
+  $('gigModel').value = g.model || ''; $('gigVerify').checked = !!g.verify_tls;
+  $('dsKey').value = d.api_key || ''; $('dsModel').value = d.model || '';
+  $('oaKey').value = o.api_key || ''; $('oaModel').value = o.model || '';
+  $('cuUrl').value = c.base_url || ''; $('cuKey').value = c.api_key || ''; $('cuModel').value = c.model || '';
+  showProviderBlock();
+  $('modalBack').classList.remove('hidden');
+}
+async function saveSettings() {
+  const ai = {
+    provider: $('setProvider').value,
+    gigachat: { auth_key: $('gigKey').value.trim(), scope: $('gigScope').value,
+                model: $('gigModel').value.trim() || 'GigaChat', verify_tls: $('gigVerify').checked },
+    deepseek: { api_key: $('dsKey').value.trim(), model: $('dsModel').value.trim() || 'deepseek-chat' },
+    openai: { api_key: $('oaKey').value.trim(), model: $('oaModel').value.trim() || 'gpt-4o-mini' },
+    custom: { base_url: $('cuUrl').value.trim(), api_key: $('cuKey').value.trim(), model: $('cuModel').value.trim() }
+  };
+  await call('save_settings', { ai });
+  state.settings = state.settings || {};
+  state.settings.ai = ai;
+  updProvLabel();
+  $('modalBack').classList.add('hidden');
+  toast('Настройки сохранены');
+}
+
+/* ── Навигация и запуск ── */
+function go(sec) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('active', s.id === 'sec-' + sec));
+  window.scrollTo({ top: 0 });
+}
+function bindUI() {
+  document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => go(b.dataset.sec)));
+  $('btnAddFiles').addEventListener('click', addFiles);
+  $('cSource').addEventListener('change', onSourceChanged);
+  $('jLeft').addEventListener('change', async () => { await fillJoinKeys('L'); await describe(); });
+  $('jRight').addEventListener('change', async () => { await fillJoinKeys('R'); await describe(); });
+  $('jLeftKey').addEventListener('change', describe);
+  $('jRightKey').addEventListener('change', describe);
+  $('jHow').addEventListener('change', describe);
+  $('addCompBtn').addEventListener('click', () => {
+    if (!state.curCols.length) { toast('Сначала выберите источник данных', 'warn'); return; }
+    addCompRow();
+  });
+  $('addFilterBtn').addEventListener('click', () => {
+    if (!state.curCols.length) { toast('Сначала выберите источник данных', 'warn'); return; }
+    addFilterRow();
+  });
+  $('addAggBtn').addEventListener('click', () => {
+    if (!state.curCols.length) { toast('Сначала выберите источник данных', 'warn'); return; }
+    addAggRow(); refreshSortOptions();
+  });
+  $('buildBtn').addEventListener('click', buildReport);
+  $('chartType').addEventListener('change', drawChart);
+  $('chartMetric').addEventListener('change', drawChart);
+  $('btnXlsx').addEventListener('click', () => doExport('xlsx'));
+  $('btnCsv').addEventListener('click', () => doExport('csv'));
+  $('btnPrint').addEventListener('click', () => window.print());
+  $('btnSaveTpl').addEventListener('click', saveTemplate);
+  $('btnTplFolder').addEventListener('click', async () => {
+    const info = await call('app_info');
+    await call('open_path', info.templates_dir);
+  });
+  $('btnAutoPick').addEventListener('click', async () => {
+    const r = await call('batch_pick_folder');
+    if (r.folder) $('autoFolder').value = r.folder;
+  });
+  $('btnAutoRun').addEventListener('click', autoRun);
+  $('btnOpenOut').addEventListener('click', () => { if (state.outDir) call('open_path', state.outDir); });
+  $('btnAiSuggest').addEventListener('click', aiSuggest);
+  $('btnAiAsk').addEventListener('click', aiAsk);
+  $('btnSettings').addEventListener('click', openSettings);
+  $('btnAiSettings').addEventListener('click', openSettings);
+  $('setProvider').addEventListener('change', showProviderBlock);
+  $('btnSetClose').addEventListener('click', () => $('modalBack').classList.add('hidden'));
+  $('btnSetSave').addEventListener('click', saveSettings);
+  $('modalBack').addEventListener('click', e => { if (e.target === $('modalBack')) $('modalBack').classList.add('hidden'); });
+  if (typeof Chart !== 'undefined') Chart.defaults.font.family = "'Segoe UI Variable Text','Segoe UI',sans-serif";
+}
+async function init() {
+  const info = await call('app_info');
+  $('verLine').innerHTML = 'v' + esc(info.version) + ' · данные не покидают<br>этот компьютер';
+  state.settings = await call('get_settings');
+  updProvLabel();
+  $('autoFolder').value = (state.settings && state.settings.batch_folder) || '';
+  const r = await call('files');
+  state.files = r.files || [];
+  renderFiles();
+  refreshSourceSelect(true);
+  await renderPreview();
+  await describe();
+  await loadTemplates();
+}
+document.addEventListener('DOMContentLoaded', bindUI);
+window.addEventListener('pywebviewready', () => { init().catch(e => console.error(e)); });
+setTimeout(() => {
+  if (!hasApi()) {
+    $('dataEmpty').innerHTML = 'Интерфейс запускается из приложения: выполните <b>python app.py</b> в папке проекта (или соберите exe через <b>build.bat</b>).';
+    $('dataEmpty').classList.remove('hidden');
+  }
+}, 900);
+</script>
+</body>
+</html>
