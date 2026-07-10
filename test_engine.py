@@ -8,6 +8,13 @@ import datetime as dt
 import numpy as np
 import pandas as pd
 
+# Windows-консоль (в т.ч. раннер GitHub Actions) по умолчанию cp1252/cp866 —
+# кириллица в print() падает с UnicodeEncodeError. Переводим вывод в UTF-8.
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine as E
 
