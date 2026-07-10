@@ -11,6 +11,9 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      PYTHONUTF8: '1'        # кириллица в выводе тестов и PyInstaller
+      PYTHONIOENCODING: 'utf-8'
     steps:
       - name: Код
         uses: actions/checkout@v4
