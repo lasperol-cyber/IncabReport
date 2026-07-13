@@ -181,6 +181,96 @@ table.log td{border-bottom:1px solid #eef0f3;padding:7px 10px;vertical-align:top
   .tbl-wrap{max-height:none;overflow:visible}
   body{user-select:text}
 }
+
+/* холст модели данных */
+#modelWrap{position:relative;height:400px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-s);background:
+  radial-gradient(circle,#e6e9ee 1px,transparent 1px) 0 0/22px 22px,#fbfcfd}
+#modelCards{position:relative;min-width:100%;min-height:100%}
+#modelSvg{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+.mtbl{position:absolute;width:206px;background:#fff;border:1.5px solid var(--line);border-radius:10px;box-shadow:var(--sh);z-index:1}
+.mtbl.base{border-color:var(--accent)}
+.mtbl .mhead{display:flex;align-items:center;gap:6px;padding:7px 9px;border-bottom:1px solid var(--line);cursor:move;background:#f7f8fa;border-radius:10px 10px 0 0}
+.mtbl .mhead .nm{font-weight:700;font-size:11.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtbl .star{border:0;background:none;font-size:13px;color:#c3c9d2;cursor:pointer;padding:0 2px}
+.mtbl.base .star{color:var(--accent)}
+.mflds{max-height:150px;overflow:auto;padding:4px 0}
+.mfield{display:flex;align-items:center;gap:6px;padding:2.5px 8px;font-family:var(--f-mono);font-size:11px;cursor:crosshair;white-space:nowrap}
+.mfield .fn{flex:1;overflow:hidden;text-overflow:ellipsis}
+.mfield:hover,.mfield.drop{background:var(--accent-soft)}
+.mfield .port{width:8px;height:8px;border-radius:50%;background:#c3c9d2;flex:0 0 auto}
+.mfield:hover .port,.mfield.drop .port{background:var(--accent)}
+path.mlink{stroke:#98a0ad;stroke-width:2.5;fill:none;pointer-events:visibleStroke;cursor:pointer}
+path.mlink:hover,path.mlink.sel{stroke:var(--accent)}
+path.mtemp{stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4;fill:none}
+#linkTools{position:absolute;z-index:5;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:var(--sh);padding:6px;display:flex;gap:6px;align-items:center}
+#linkTools select{font-size:11.5px;padding:4px 6px}
+/* конструктор формул */
+.crow{grid-template-columns:minmax(140px,1fr) minmax(200px,2.2fr) 42px 30px}
+#fxBack{position:fixed;inset:0;background:rgba(23,25,31,.45);display:flex;align-items:center;justify-content:center;z-index:55}
+.fxmodal{background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.3);width:860px;max-width:96vw;max-height:92vh;overflow:auto;padding:20px}
+.fxgrid{display:grid;grid-template-columns:240px 1fr;gap:14px}
+.fxlist{border:1px solid var(--line);border-radius:8px;max-height:200px;overflow:auto;padding:4px 0}
+.fxlist button{display:flex;width:100%;text-align:left;border:0;background:none;padding:4px 10px;font-family:var(--f-mono);font-size:11.5px;gap:6px;align-items:center}
+.fxlist button:hover{background:var(--accent-soft)}
+.fxfn small{color:var(--steel);font-family:var(--f-body)}
+#fxExpr{font-family:var(--f-mono);font-size:13px;min-height:88px}
+#fxPreview{font-family:var(--f-mono);font-size:12px;background:#fbfcfd;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:40px;white-space:pre-wrap}
+#fxPreview.err{color:var(--accent-deep);background:var(--accent-soft);border-color:#f3c2c4}
+#fxPreview.okk{color:var(--ok)}
+.exch{border:1px dashed #cdd3db;background:#fff;border-radius:999px;padding:4px 11px;font-size:11.5px;font-family:var(--f-mono);cursor:pointer}
+.exch:hover{border-color:var(--accent);color:var(--accent)}
+
+/* конструктор формул v2 */
+.fxmodal{width:1060px}
+.fxgrid{grid-template-columns:300px 1fr}
+.fxtabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 6px}
+.fxtabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer}
+.fxtabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+#fxDoc{font-size:11.5px;color:var(--steel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;min-height:52px;line-height:1.5}
+#fxDoc b{color:var(--ink);font-family:var(--f-mono)}
+#fxAuto{position:relative}
+#fxAutoList{position:absolute;left:0;right:0;top:0;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:var(--sh);z-index:10;max-height:210px;overflow:auto}
+#fxAutoList button{display:flex;width:100%;gap:8px;align-items:center;border:0;background:none;text-align:left;padding:5px 10px;font-family:var(--f-mono);font-size:12px;cursor:pointer}
+#fxAutoList button.act,#fxAutoList button:hover{background:var(--accent-soft)}
+#fxAutoList small{color:var(--steel);font-family:var(--f-body);margin-left:auto}
+#fxPreview table{border-collapse:collapse;width:100%;font-size:11.5px}
+#fxPreview th{text-align:left;border-bottom:1px solid var(--line);padding:3px 8px;font-size:10px;color:var(--steel)}
+#fxPreview td{border-bottom:1px solid #eef0f3;padding:3px 8px;white-space:nowrap}
+#fxPreview th.res,#fxPreview td.res{background:#f3fbf6;border-left:2px solid var(--ok)}
+#fxFavs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#fxFavs .exch b{color:var(--accent);margin-left:6px;cursor:pointer}
+.fx-okline{color:var(--ok);font-weight:600;font-size:12px;margin-bottom:6px}
+.fx-errline{color:var(--accent-deep);font-weight:600;font-size:12px;margin-bottom:6px}
+.vwrap2{display:flex;gap:6px;align-items:center}
+.vwrap2 input{flex:1;min-width:0}
+
+/* макет отчёта: зоны как в сводной Excel */
+.zones{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;margin-top:12px}
+@media (max-width:1150px){.zones{grid-template-columns:1fr}}
+.zone{border:1.5px dashed #cdd3db;border-radius:10px;padding:10px;min-height:104px;background:#fbfcfd;transition:border-color .12s,background .12s}
+.zone.over{border-color:var(--accent);background:var(--accent-soft)}
+.zhead{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);margin-bottom:8px;display:flex;gap:8px;align-items:baseline}
+.zhead .hint{text-transform:none;letter-spacing:0;font-weight:400}
+.zitem{display:inline-flex;align-items:center;gap:7px;background:var(--ink);color:#fff;border-radius:999px;padding:5px 7px 5px 13px;font-size:12.5px;margin:0 6px 6px 0;max-width:100%}
+.zitem .zx{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:50%;width:17px;height:17px;line-height:1;font-size:11px;cursor:pointer;flex:0 0 auto}
+.zitem .zx:hover{background:var(--accent)}
+.zitem .ord{font-family:var(--f-mono);font-size:10px;color:#ffb3b6}
+.zitem.warnz{background:var(--accent-deep)}
+.zempty{font-size:12px;color:#9aa2af;padding:6px 2px}
+.chip[draggable=true]{cursor:grab}
+.chip.used{opacity:.45}
+.zone .arow{grid-template-columns:minmax(88px,1fr) minmax(100px,1.3fr) 24px;margin-bottom:6px}
+.zone .arow select{font-size:11.5px;padding:5px 6px}
+/* оформление отчёта */
+#styleTable input[type=text]{width:100%;font-size:12px;padding:4px 7px}
+#styleTable select{font-size:12px;padding:4px 6px}
+#styleTable .ord{display:flex;gap:3px}
+#styleTable .ord button{border:1px solid var(--line);background:#fff;border-radius:6px;width:22px;height:22px;line-height:1;font-size:11px;cursor:pointer}
+#styleTable .ord button:hover{border-color:var(--accent);color:var(--accent)}
+table.data td.neg{color:var(--accent-deep);font-weight:600}
+/* ИИ-строка в конструкторе формул */
+#aiFxRow{display:flex;gap:8px;margin-bottom:8px}
+#aiFxText{flex:1}
 </style>
 </head>
 <body>
@@ -262,37 +352,70 @@ table.log td{border-bottom:1px solid #eef0f3;padding:7px 10px;vertical-align:top
     <div class="warnline" id="srcWarn" style="margin-top:8px"></div>
   </div>
 
+  <div class="card hidden" id="modelPanel">
+    <div class="card-head">
+      <h3 style="margin:0">Модель данных</h3>
+      <span class="hint">перетащите поле на поле другой таблицы — появится связь · клик по линии — тип связки или удаление · ★ — базовая таблица (от неё считаются строки)</span>
+    </div>
+    <div id="modelWrap">
+      <svg id="modelSvg"></svg>
+      <div id="modelCards"></div>
+      <div id="linkTools" class="hidden">
+        <select id="linkHow">
+          <option value="left">все строки основной ветки</option>
+          <option value="inner">только совпавшие</option>
+        </select>
+        <button class="xbtn" id="linkDel" title="Удалить связь">✕</button>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:8px" id="modelHint"></div>
+  </div>
+
   <div class="card">
     <h3>Вычисляемые колонки <span class="hint" style="font-weight:400">— синтаксис: [Имя колонки], числа и + − * / ( ). Разность дат даёт дни: [Дата 1] − [Дата 2]</span></h3>
     <div id="compBox"></div>
     <button class="btn ghost sm" id="addCompBtn">+ Добавить колонку</button>
   </div>
 
-  <div class="grid2">
-    <div class="card">
-      <h3>Фильтры</h3>
-      <div id="filtersBox"></div>
-      <button class="btn ghost sm" id="addFilterBtn">+ Добавить фильтр</button>
-    </div>
-    <div class="card">
-      <h3>Показатели <span class="hint" style="font-weight:400">— что считать</span></h3>
-      <div id="aggsBox"></div>
-      <button class="btn ghost sm" id="addAggBtn">+ Добавить показатель</button>
-    </div>
+  <div class="card">
+    <h3>Фильтры</h3>
+    <div id="filtersBox"></div>
+    <button class="btn ghost sm" id="addFilterBtn">+ Добавить фильтр</button>
   </div>
 
   <div class="card">
-    <h3>Группировка <span class="hint" style="font-weight:400">— порядок кликов = порядок группировки, до трёх уровней</span></h3>
-    <div class="chips" id="groupChips"></div>
-    <div class="row" style="margin-top:14px">
-      <label class="lbl" style="margin:0">Разворот по колонке</label>
-      <select id="pivotCol" style="min-width:220px"><option value="">— нет (обычный свод) —</option></select>
-      <span class="hint">свод «строки × колонки»: значения колонки станут столбцами, ячейки — первый показатель, плюс «Итого»</span>
+    <div class="card-head">
+      <h3 style="margin:0">Макет отчёта</h3>
+      <span class="hint">как в сводной таблице Excel: перетащите поля мышью в области ниже (или кликните — поле уйдёт в «Строки»)</span>
     </div>
+    <input type="text" id="grpSearch" placeholder="поиск поля…" style="margin-bottom:8px;width:260px">
+    <div class="chips" id="fieldsPanel"></div>
+    <div class="zones">
+      <div class="zone" data-zone="rows">
+        <div class="zhead">≡ Строки <span class="hint">— группировка, до 3 уровней</span></div>
+        <div id="groupChips"></div>
+      </div>
+      <div class="zone" data-zone="cols">
+        <div class="zhead">⫼ Столбцы <span class="hint">— разворот, до 60 значений</span></div>
+        <div id="pivotZone"></div>
+        <select id="pivotCol" class="hidden"><option value="">—</option></select>
+      </div>
+      <div class="zone" data-zone="vals">
+        <div class="zhead">Σ Значения <span class="hint">— что считать</span></div>
+        <div id="aggsBox"></div>
+        <button class="btn ghost sm" id="addAggBtn" type="button">+ показатель</button>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:10px">Пустые «Строки» и «Значения» = детальная таблица построчно. Тысячи заказов — это <b>Строки</b>; в <b>Столбцы</b> кладите короткие признаки: статус, месяц (формула ТЕКСТ([Дата]; "ММ.ГГГГ")), завод.</div>
   </div>
 
   <details class="card" id="detailBox">
     <summary>Колонки детального режима <span class="hint" style="font-weight:400">— когда группировка и показатели не заданы</span></summary>
+    <div class="row" style="margin-top:12px">
+      <button class="btn sm" id="detAll" type="button">Выбрать все</button>
+      <button class="btn sm" id="detNone" type="button">Снять всё</button>
+      <input type="text" id="detSearch" placeholder="поиск колонки…" style="min-width:220px">
+    </div>
     <div class="cols-list" id="detailCols"></div>
   </details>
 
@@ -326,6 +449,14 @@ table.log td{border-bottom:1px solid #eef0f3;padding:7px 10px;vertical-align:top
         <button class="btn" id="btnSaveTpl">Сохранить как шаблон</button>
       </div>
     </div>
+    <details class="card no-print" id="styleBox">
+      <summary>🎨 Оформление отчёта <span class="hint" style="font-weight:400">— порядок, имена, форматы, подсветка; применяется к таблице и Excel</span></summary>
+      <div style="overflow:auto;margin-top:12px"><table class="log" id="styleTable"></table></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary sm" id="btnStyleApply" type="button">Применить оформление</button>
+        <button class="btn sm" id="btnStyleReset" type="button">Сбросить</button>
+      </div>
+    </details>
     <div class="kpis" id="kpiRow"></div>
     <div class="card hidden" id="chartCard">
       <div class="card-head no-print">
@@ -463,6 +594,54 @@ table.log td{border-bottom:1px solid #eef0f3;padding:7px 10px;vertical-align:top
   </div>
 </div>
 
+<div id="fxBack" class="hidden">
+  <div class="fxmodal">
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px">
+      <h2 style="font-family:var(--f-disp);font-size:16px;margin:0">ƒx Конструктор формул</h2>
+      <span class="hint">59 функций · начните печатать имя функции или «[» для поля — сработает автодополнение (Tab/Enter — вставить)</span>
+    </div>
+    <div class="sub" style="font-size:12px;color:var(--steel);margin-bottom:12px">Аргументы через точку с запятой «;», десятичная запятая, текст в кавычках, сравнения = &lt;&gt; &gt; &gt;= &lt; &lt;=.</div>
+    <div class="fld" style="margin-bottom:10px"><label class="lbl">Название колонки</label><input type="text" id="fxName" style="width:100%"></div>
+    <div class="fxgrid">
+      <div>
+        <input type="text" id="fxSearch" placeholder="поиск поля или функции…" style="width:100%">
+        <label class="lbl" style="margin-top:10px">Поля — клик вставляет</label>
+        <div class="fxlist" id="fxFields" style="max-height:128px"></div>
+        <div class="fxtabs" id="fxTabs"></div>
+        <div class="fxlist" id="fxFns" style="max-height:186px"></div>
+        <div id="fxDoc">Наведите или кликните на функцию — здесь появятся описание и пример.</div>
+      </div>
+      <div>
+        <label class="lbl">✦ Опишите словами — ИИ напишет формулу</label>
+        <div id="aiFxRow">
+          <input type="text" id="aiFxText" placeholder="например: просрок в днях — дата выпуска минус требуемая, для невыпущенных от сегодня">
+          <button class="btn" id="btnAiFx" type="button">✦ Сформулировать</button>
+        </div>
+        <label class="lbl">Формула</label>
+        <textarea id="fxExpr" spellcheck="false"></textarea>
+        <div id="fxAuto"><div id="fxAutoList" class="hidden"></div></div>
+        <div class="row" style="margin:8px 0" id="fxExamples">
+          <span class="hint">примеры:</span>
+          <button class="exch" type="button">ЕСЛИ([Статус]="принят"; [Км]; 0)</button>
+          <button class="exch" type="button">ДНЕЙ(СЕГОДНЯ(); [Дата отгрузки])</button>
+          <button class="exch" type="button">ТЕКСТ([Дата отгрузки]; "ММ.ГГГГ")</button>
+          <button class="exch" type="button">ОКРУГЛ(ДОЛЯПО([Км]; [Менеджер])*100; 1)</button>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <label class="lbl" style="margin:0">Проверка на данных — обновляется сама</label>
+          <button class="btn sm" id="btnFxFav" type="button" title="Сохранить формулу для повторного использования">☆ В избранное</button>
+        </div>
+        <div id="fxPreview">Введите формулу — проверка запустится сама.</div>
+        <div id="fxFavs"></div>
+      </div>
+    </div>
+    <div class="foot" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn" id="btnFxClose">Отмена</button>
+      <button class="btn primary" id="btnFxSave">Сохранить в колонку</button>
+    </div>
+  </div>
+</div>
+
 <div id="busy" class="hidden"><div class="box"><div class="spin"></div><span id="busyText">Считаю…</span></div></div>
 <div id="toastBox"></div>
 <script>
@@ -470,12 +649,14 @@ table.log td{border-bottom:1px solid #eef0f3;padding:7px 10px;vertical-align:top
 /* ── Каркас: вызовы API, форматирование, тосты, занятость ── */
 const $ = id => document.getElementById(id);
 const NUMF = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
-const AGG_LABEL = { count: 'Количество', sum: 'Сумма', avg: 'Среднее', min: 'Минимум', max: 'Максимум', distinct: 'Уникальных' };
+const AGG_LABEL = { count: 'Количество', sum: 'Сумма', avg: 'Среднее', median: 'Медиана', min: 'Минимум', max: 'Максимум', distinct: 'Уникальных' };
 const OPS = {
-  text: [['contains', 'содержит'], ['ncontains', 'не содержит'], ['eq', 'равно'], ['neq', 'не равно'], ['empty', 'пусто'], ['nempty', 'не пусто']],
-  number: [['eq', '='], ['neq', '≠'], ['gt', '>'], ['gte', '≥'], ['lt', '<'], ['lte', '≤'], ['empty', 'пусто'], ['nempty', 'не пусто']],
-  date: [['on', 'в дату'], ['after', 'не раньше'], ['before', 'не позже'], ['empty', 'пусто'], ['nempty', 'не пусто']]
+  text: [['contains', 'содержит'], ['ncontains', 'не содержит'], ['eq', 'равно'], ['neq', 'не равно'], ['starts', 'начинается с'], ['in_list', 'в списке (через ;)'], ['empty', 'пусто'], ['nempty', 'не пусто']],
+  number: [['eq', '='], ['neq', '≠'], ['gt', '>'], ['gte', '≥'], ['lt', '<'], ['lte', '≤'], ['between', 'между'], ['empty', 'пусто'], ['nempty', 'не пусто']],
+  date: [['on', 'в дату'], ['after', 'не раньше'], ['before', 'не позже'], ['between', 'между'], ['last_days', 'за последние N дней'], ['this_month', 'текущий месяц'], ['last_month', 'прошлый месяц'], ['this_year', 'текущий год'], ['empty', 'пусто'], ['nempty', 'не пусто']]
 };
+const NOVAL_OPS = new Set(['empty', 'nempty', 'this_month', 'last_month', 'this_year']);
+let dlSeq = 0;
 const PROV_NAME = { gigachat: 'GigaChat (Сбер)', deepseek: 'DeepSeek', openai: 'OpenAI', custom: 'свой API' };
 const state = {
   files: [], activeId: null,
@@ -618,6 +799,7 @@ function refreshSourceSelect(skipChange) {
   if (state.files.length > 1) {
     const u = document.createElement('option'); u.value = 'union'; u.textContent = 'Σ Объединить совместимые файлы'; sel.appendChild(u);
     const j = document.createElement('option'); j.value = 'join'; j.textContent = '⛓ Связка двух файлов по ключу (аналог ВПР)'; sel.appendChild(j);
+    const m = document.createElement('option'); m.value = 'model'; m.textContent = '🕸 Модель данных: несколько таблиц по ключам'; sel.appendChild(m);
   }
   if (prev && optionExists(sel, prev)) sel.value = prev;
   else if (state.activeId && optionExists(sel, 's:' + state.activeId)) sel.value = 's:' + state.activeId;
@@ -645,6 +827,13 @@ async function fillJoinKeys(side, want) {
 function sourceCfg() {
   const v = $('cSource').value;
   if (v === 'union') return { mode: 'union' };
+  if (v === 'model') {
+    const m = state.model || { base: null, links: [] };
+    return { mode: 'model', base: m.base, baseName: nameOf(m.base),
+             links: m.links.map(l => ({ left: l.left, leftName: nameOf(l.left), left_on: l.left_on,
+                                        right: l.right, rightName: nameOf(l.right), right_on: l.right_on,
+                                        how: l.how || 'left' })) };
+  }
   if (v === 'join') {
     const L = $('jLeft').value, R = $('jRight').value;
     return { mode: 'join', left: L, right: R, leftName: nameOf(L), rightName: nameOf(R),
@@ -655,9 +844,12 @@ function sourceCfg() {
            : { mode: 'single' };
 }
 async function onSourceChanged() {
-  const isJoin = $('cSource').value === 'join';
+  const v = $('cSource').value;
+  const isJoin = v === 'join', isModel = v === 'model';
   $('joinPanel').classList.toggle('hidden', !isJoin);
+  $('modelPanel').classList.toggle('hidden', !isModel);
   if (isJoin) { await fillJoinKeys('L'); await fillJoinKeys('R'); }
+  if (isModel) { syncModel(); await renderModel(); }
   await describe();
 }
 
@@ -667,13 +859,14 @@ async function describe() {
   if (!state.files.length) {
     state.curCols = []; state.curTypes = {};
     hint.textContent = ''; warn.textContent = '';
-    renderFilters([]); renderAggs([]); renderGroupChips(); fillPivotCol(); renderDetailCols(); refreshSortOptions();
+    renderFilters([]); renderAggs([]); fillPivotCol(); renderLayout(); renderDetailCols(); refreshSortOptions();
     return;
   }
   const src = sourceCfg();
   if (src.mode === 'join' && (!src.left || !src.right || !src.left_on || !src.right_on)) {
     hint.textContent = 'выберите оба файла и ключи связки'; return;
   }
+  if (src.mode === 'model' && !src.base) { hint.textContent = 'модель пуста — загрузите файлы'; return; }
   let r;
   try { r = await call('describe_source', src, computedList()); }
   catch (e) { return; }
@@ -693,7 +886,7 @@ async function describe() {
     addAggRow({ col: state.curCols[0], fn: 'count' });
     state.aggSeededFor = seedKey;
   }
-  renderGroupChips(); fillPivotCol(); renderDetailCols(); refreshSortOptions();
+  fillPivotCol(); renderLayout(); renderDetailCols(); refreshSortOptions();
 }
 
 /* ── Вычисляемые колонки ── */
@@ -706,11 +899,14 @@ function addCompRow(v) {
   const ex = document.createElement('input');
   ex.type = 'text'; ex.placeholder = '[Дата отгрузки] - [Дата выпуска]'; ex.value = v.expr || '';
   ex.style.fontFamily = 'var(--f-mono)'; ex.style.fontSize = '12px';
+  const fx = document.createElement('button'); fx.className = 'btn sm'; fx.textContent = 'ƒx';
+  fx.title = 'Конструктор формул: функции, поля, живая проверка';
+  fx.addEventListener('click', () => openFx(row));
   const x = document.createElement('button'); x.className = 'xbtn'; x.textContent = '✕'; x.title = 'Убрать';
   x.addEventListener('click', () => { row.remove(); describe(); });
   nm.addEventListener('change', describe);
   ex.addEventListener('change', describe);
-  row.appendChild(nm); row.appendChild(ex); row.appendChild(x);
+  row.appendChild(nm); row.appendChild(ex); row.appendChild(fx); row.appendChild(x);
   $('compBox').appendChild(row);
 }
 function computedList() {
@@ -723,7 +919,7 @@ function computedList() {
 }
 
 /* ── Фильтры ── */
-function fnsForType(t) { return t === 'number' ? ['count', 'sum', 'avg', 'min', 'max', 'distinct'] : t === 'date' ? ['count', 'min', 'max', 'distinct'] : ['count', 'distinct']; }
+function fnsForType(t) { return t === 'number' ? ['count', 'sum', 'avg', 'median', 'min', 'max', 'distinct'] : t === 'date' ? ['count', 'min', 'max', 'distinct'] : ['count', 'distinct']; }
 function addFilterRow(v) {
   v = v || {};
   const row = document.createElement('div');
@@ -733,8 +929,37 @@ function addFilterRow(v) {
   if (v.col && optionExists(colS, v.col)) colS.value = v.col;
   const opS = document.createElement('select');
   const valWrap = document.createElement('div');
+  valWrap.className = 'vwrap2';
   const x = document.createElement('button'); x.className = 'xbtn'; x.textContent = '✕'; x.title = 'Убрать';
   x.addEventListener('click', () => row.remove());
+  function mkInput(t, ph) {
+    const inp = document.createElement('input');
+    inp.type = t === 'number' ? 'number' : t === 'date' ? 'date' : 'text';
+    if (t === 'number') inp.step = 'any';
+    inp.placeholder = ph || 'значение';
+    return inp;
+  }
+  function attachHints(inp) {
+    // подсказки реальных значений колонки (лениво, с кэшем)
+    inp.addEventListener('focus', async () => {
+      if (inp.dataset.dl) return;
+      const col = colS.value;
+      try {
+        if (!state.dlCache) state.dlCache = {};
+        const key = $('cSource').value + '|' + col;
+        if (!state.dlCache[key]) {
+          const r = await call('distinct_values', sourceCfg(), computedList(), col);
+          state.dlCache[key] = r.values || [];
+        }
+        const dl = document.createElement('datalist');
+        dl.id = 'dl' + (++dlSeq);
+        state.dlCache[key].forEach(vv => { const o = document.createElement('option'); o.value = vv; dl.appendChild(o); });
+        document.body.appendChild(dl);
+        inp.setAttribute('list', dl.id);
+        inp.dataset.dl = '1';
+      } catch (e) { /* без подсказок */ }
+    }, { once: false });
+  }
   function fillOps(keepOp) {
     const t = state.curTypes[colS.value] || 'text';
     opS.innerHTML = '';
@@ -742,26 +967,40 @@ function addFilterRow(v) {
     if (keepOp && optionExists(opS, keepOp)) opS.value = keepOp;
     fillVal();
   }
-  function fillVal(keep) {
+  function fillVal(keep, keep2) {
     const t = state.curTypes[colS.value] || 'text';
-    const noVal = opS.value === 'empty' || opS.value === 'nempty';
+    const op = opS.value;
     valWrap.innerHTML = '';
-    if (noVal) return;
-    const inp = document.createElement('input');
-    inp.type = t === 'number' ? 'number' : t === 'date' ? 'date' : 'text';
-    if (t === 'number') inp.step = 'any';
-    inp.placeholder = 'значение';
-    inp.style.width = '100%';
+    if (NOVAL_OPS.has(op)) return;
+    if (op === 'between') {
+      const a = mkInput(t, 'от'), b = mkInput(t, 'до');
+      if (keep !== undefined) a.value = keep;
+      if (keep2 !== undefined) b.value = keep2;
+      valWrap.appendChild(a); valWrap.appendChild(b);
+      return;
+    }
+    if (op === 'last_days') {
+      const a = mkInput('number', 'N дней');
+      if (keep !== undefined) a.value = keep;
+      valWrap.appendChild(a);
+      return;
+    }
+    const inp = mkInput(t);
     if (keep !== undefined) inp.value = keep;
+    if (t === 'text') attachHints(inp);
     valWrap.appendChild(inp);
   }
   colS.addEventListener('change', () => fillOps());
   opS.addEventListener('change', () => {
-    const cur = valWrap.querySelector('input');
-    fillVal(cur ? cur.value : undefined);
+    const cur = valWrap.querySelectorAll('input');
+    fillVal(cur[0] ? cur[0].value : undefined, cur[1] ? cur[1].value : undefined);
   });
   fillOps(v.op);
-  if (v.val !== undefined) { const i = valWrap.querySelector('input'); if (i) i.value = v.val; }
+  {
+    const cur = valWrap.querySelectorAll('input');
+    if (cur[0] && v.val !== undefined) cur[0].value = v.val;
+    if (cur[1] && v.val2 !== undefined) cur[1].value = v.val2;
+  }
   row.appendChild(colS); row.appendChild(opS); row.appendChild(valWrap); row.appendChild(x);
   $('filtersBox').appendChild(row);
 }
@@ -769,8 +1008,9 @@ function readFilters() {
   const out = [];
   $('filtersBox').querySelectorAll('.frow').forEach(r => {
     const sels = r.querySelectorAll('select');
-    const inp = r.querySelector('input');
-    out.push({ col: sels[0].value, op: sels[1].value, val: inp ? inp.value : '' });
+    const inps = r.querySelectorAll('.vwrap2 input');
+    out.push({ col: sels[0].value, op: sels[1].value,
+               val: inps[0] ? inps[0].value : '', val2: inps[1] ? inps[1].value : '' });
   });
   return out;
 }
@@ -794,11 +1034,11 @@ function addAggRow(v) {
     fnsForType(t).forEach(fn => { const o = document.createElement('option'); o.value = fn; o.textContent = AGG_LABEL[fn]; fnS.appendChild(o); });
     if (keep && optionExists(fnS, keep)) fnS.value = keep;
   }
-  colS.addEventListener('change', () => { fillFns(fnS.value); refreshSortOptions(); });
+  colS.addEventListener('change', () => { fillFns(fnS.value); refreshSortOptions(); renderFieldsPanel(); });
   fnS.addEventListener('change', refreshSortOptions);
   fillFns(v.fn);
   const x = document.createElement('button'); x.className = 'xbtn'; x.textContent = '✕'; x.title = 'Убрать';
-  x.addEventListener('click', () => { row.remove(); refreshSortOptions(); });
+  x.addEventListener('click', () => { row.remove(); refreshSortOptions(); renderFieldsPanel(); });
   row.appendChild(fnS); row.appendChild(colS); row.appendChild(x);
   $('aggsBox').appendChild(row);
 }
@@ -816,33 +1056,98 @@ function renderAggs(list) {
 }
 
 /* ── Группировка, детальные колонки, сортировка ── */
+function fieldChip(c, used) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'chip' + (used ? ' used' : '');
+  b.draggable = true;
+  const dot = document.createElement('span'); dot.className = 'tbadge ' + (state.curTypes[c] || 'text');
+  b.appendChild(dot); b.appendChild(document.createTextNode(c));
+  b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/col', c); e.dataTransfer.effectAllowed = 'copy'; });
+  b.addEventListener('click', () => addToRows(c));
+  return b;
+}
+function usedFields() {
+  const u = new Set(state.groupsSel);
+  if ($('pivotCol').value) u.add($('pivotCol').value);
+  readAggs().forEach(a => a.col && u.add(a.col));
+  return u;
+}
+function renderFieldsPanel() {
+  const box = $('fieldsPanel');
+  box.innerHTML = '';
+  if (!state.curCols.length) { box.innerHTML = '<span class="hint">выберите источник данных выше</span>'; return; }
+  const q = ($('grpSearch').value || '').toLowerCase();
+  const u = usedFields();
+  state.curCols.filter(c => !q || c.toLowerCase().includes(q)).forEach(c => box.appendChild(fieldChip(c, u.has(c))));
+}
+function addToRows(c) {
+  if (state.groupsSel.includes(c)) return;
+  if (state.groupsSel.length >= 3) { toast('Не более трёх уровней в «Строках»', 'warn'); return; }
+  state.groupsSel.push(c);
+  renderLayout(); refreshSortOptions();
+}
+function zitem(text, onDel, ord, warn) {
+  const d = document.createElement('span');
+  d.className = 'zitem' + (warn ? ' warnz' : '');
+  if (ord) { const o = document.createElement('span'); o.className = 'ord'; o.textContent = ord; d.appendChild(o); }
+  d.appendChild(document.createTextNode(text));
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'zx'; x.textContent = '✕';
+  x.addEventListener('click', onDel);
+  d.appendChild(x);
+  return d;
+}
 function renderGroupChips() {
   const box = $('groupChips');
   box.innerHTML = '';
-  if (!state.curCols.length) { box.innerHTML = '<span class="hint">выберите источник данных выше</span>'; return; }
-  state.curCols.forEach(c => {
-    const b = document.createElement('button');
-    const idx = state.groupsSel.indexOf(c);
-    b.className = 'chip' + (idx >= 0 ? ' on' : '');
-    if (idx >= 0) {
-      const s = document.createElement('span'); s.className = 'ord'; s.textContent = String(idx + 1);
-      b.appendChild(s);
-    }
-    b.appendChild(document.createTextNode(c));
-    b.addEventListener('click', () => {
-      const i = state.groupsSel.indexOf(c);
-      if (i >= 0) state.groupsSel.splice(i, 1);
-      else if (state.groupsSel.length >= 3) { toast('Не более трёх уровней группировки', 'warn'); return; }
-      else state.groupsSel.push(c);
-      renderGroupChips(); refreshSortOptions();
-    });
-    box.appendChild(b);
-  });
+  if (!state.groupsSel.length) { box.innerHTML = '<div class="zempty">перетащите сюда поле — каждое уникальное значение станет строкой</div>'; return; }
+  state.groupsSel.forEach((c, i) => box.appendChild(zitem(c, () => {
+    state.groupsSel.splice(i, 1);
+    renderLayout(); refreshSortOptions();
+  }, String(i + 1))));
+}
+async function setPivot(col) {
+  $('pivotCol').value = col || '';
+  state.pivotInfo = null;
+  renderPivotZone();
+  renderFieldsPanel();
+  if (!col) return;
+  try {
+    const r = await call('distinct_values', sourceCfg(), computedList(), col);
+    state.pivotInfo = { col, unique: r.unique || 0 };
+  } catch (e) { state.pivotInfo = { col, unique: null }; }
+  renderPivotZone();
+}
+function renderPivotZone() {
+  const box = $('pivotZone');
+  box.innerHTML = '';
+  const col = $('pivotCol').value;
+  if (!col) { box.innerHTML = '<div class="zempty">перетащите поле с небольшим числом значений: статус, месяц, завод…</div>'; return; }
+  const pi = state.pivotInfo;
+  const bad = pi && pi.col === col && pi.unique !== null && pi.unique > 60;
+  box.appendChild(zitem(col, () => setPivot(''), null, bad));
+  const hint = document.createElement('div');
+  hint.className = 'zempty';
+  if (pi && pi.col === col && pi.unique !== null) {
+    hint.textContent = bad
+      ? 'уникальных значений: ' + NUMF.format(pi.unique) + ' — слишком много для столбцов, это поле лучше положить в «Строки» или сузить фильтром'
+      : 'уникальных значений: ' + pi.unique + ' — столбцов будет столько же плюс «Итого»';
+    if (bad) hint.style.color = 'var(--accent-deep)';
+  } else {
+    hint.textContent = 'считаю уникальные значения…';
+  }
+  box.appendChild(hint);
+}
+function renderLayout() {
+  renderFieldsPanel();
+  renderGroupChips();
+  renderPivotZone();
 }
 function renderDetailCols() {
   const box = $('detailCols');
   box.innerHTML = '';
-  state.curCols.forEach(c => {
+  const q = ($('detSearch').value || '').toLowerCase();
+  state.curCols.filter(c => !q || c.toLowerCase().includes(q)).forEach(c => {
     const lab = document.createElement('label');
     const cb = document.createElement('input');
     cb.type = 'checkbox';
@@ -896,6 +1201,7 @@ async function buildReport() {
   if (!state.files.length) { toast('Сначала добавьте выгрузки на шаге 01', 'warn'); go('data'); return; }
   const src = sourceCfg();
   if (src.mode === 'join' && (!src.left_on || !src.right_on)) { toast('Укажите ключи связки', 'warn'); go('build'); return; }
+  if (src.mode === 'model' && !src.base) { toast('Модель пуста — выберите базовую таблицу', 'warn'); go('build'); return; }
   const cfg = currentCfg();
   busy('Строю отчёт…');
   try {
@@ -905,6 +1211,106 @@ async function buildReport() {
     renderReport();
     go('report');
   } finally { unbusy(); }
+}
+const FMT_LABEL = [['', 'авто'], ['int', 'целое'], ['dec2', '2 знака'], ['pct', 'проценты (x100)'], ['rub', 'рубли']];
+function styleFor(c) {
+  return (state.style && state.style.cols && state.style.cols[c]) || {};
+}
+function styledCols(outCols) {
+  const names = outCols.map(c => c.name);
+  let order = (state.style && state.style.order) ? state.style.order.filter(n => names.includes(n)) : names.slice();
+  names.forEach(n => { if (!order.includes(n)) order.push(n); });
+  const byName = {};
+  outCols.forEach(c => { byName[c.name] = c; });
+  return order.filter(n => !styleFor(n).hide).map(n => byName[n]);
+}
+function fmtStyled(v, c) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'object' && v && v.d) return v.d;
+  if (typeof v !== 'number') return String(v);
+  const f = styleFor(c).fmt;
+  if (f === 'int') return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(v);
+  if (f === 'dec2') return new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  if (f === 'pct') return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(v * 100) + '%';
+  if (f === 'rub') return new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + '\u00A0₽';
+  return NUMF.format(v);
+}
+function renderStylePanel() {
+  const r = state.lastBuild;
+  const tb = $('styleTable');
+  if (!r) { tb.innerHTML = ''; return; }
+  const names = styledColsAll(r.out_cols);
+  let html = '<thead><tr><th style="width:60px">Порядок</th><th style="width:60px">Показ</th><th>Имя в отчёте</th><th style="width:150px">Формат</th><th style="width:110px">&lt; 0 красным</th></tr></thead><tbody>';
+  tb.innerHTML = html + '</tbody>';
+  const body = tb.querySelector('tbody');
+  names.forEach((n, i) => {
+    const c = r.out_cols.find(x => x.name === n) || { type: 'text' };
+    const st = styleFor(n);
+    const tr = document.createElement('tr');
+    tr.dataset.col = n;
+    const td1 = document.createElement('td');
+    td1.innerHTML = '<div class="ord"></div>';
+    const up = document.createElement('button'); up.type = 'button'; up.textContent = '↑';
+    const dn = document.createElement('button'); dn.type = 'button'; dn.textContent = '↓';
+    up.addEventListener('click', () => moveStyleRow(n, -1));
+    dn.addEventListener('click', () => moveStyleRow(n, 1));
+    td1.firstChild.appendChild(up); td1.firstChild.appendChild(dn);
+    const td2 = document.createElement('td');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !st.hide; cb.className = 'st-show';
+    td2.appendChild(cb);
+    const td3 = document.createElement('td');
+    const nm = document.createElement('input'); nm.type = 'text'; nm.value = st.title || n; nm.className = 'st-title';
+    nm.title = 'Исходное имя: ' + n;
+    td3.appendChild(nm);
+    const td4 = document.createElement('td');
+    if (c.type === 'number') {
+      const sel = document.createElement('select'); sel.className = 'st-fmt';
+      FMT_LABEL.forEach(f => { const o = document.createElement('option'); o.value = f[0]; o.textContent = f[1]; sel.appendChild(o); });
+      sel.value = st.fmt || '';
+      td4.appendChild(sel);
+    } else td4.innerHTML = '<span class="hint">' + (c.type === 'date' ? 'дата' : 'текст') + '</span>';
+    const td5 = document.createElement('td');
+    if (c.type === 'number') {
+      const ng = document.createElement('input'); ng.type = 'checkbox'; ng.checked = !!st.neg; ng.className = 'st-neg';
+      td5.appendChild(ng);
+    }
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4); tr.appendChild(td5);
+    body.appendChild(tr);
+  });
+}
+function styledColsAll(outCols) {
+  const names = outCols.map(c => c.name);
+  let order = (state.style && state.style.order) ? state.style.order.filter(n => names.includes(n)) : names.slice();
+  names.forEach(n => { if (!order.includes(n)) order.push(n); });
+  return order;
+}
+function moveStyleRow(n, d) {
+  readStylePanel();
+  const order = state.style.order;
+  const i = order.indexOf(n);
+  const j = i + d;
+  if (i < 0 || j < 0 || j >= order.length) return;
+  order.splice(i, 1); order.splice(j, 0, n);
+  renderStylePanel();
+}
+function readStylePanel() {
+  const rows = $('styleTable').querySelectorAll('tbody tr');
+  const style = { order: [], cols: {} };
+  rows.forEach(tr => {
+    const n = tr.dataset.col;
+    style.order.push(n);
+    const t = tr.querySelector('.st-title');
+    const cfgc = {};
+    if (t && t.value.trim() && t.value.trim() !== n) cfgc.title = t.value.trim();
+    const sh = tr.querySelector('.st-show');
+    if (sh && !sh.checked) cfgc.hide = true;
+    const fm = tr.querySelector('.st-fmt');
+    if (fm && fm.value) cfgc.fmt = fm.value;
+    const ng = tr.querySelector('.st-neg');
+    if (ng && ng.checked) cfgc.neg = true;
+    if (Object.keys(cfgc).length) style.cols[n] = cfgc;
+  });
+  state.style = style;
 }
 function addKpi(box, label, val, hot) {
   const d = document.createElement('div');
@@ -929,24 +1335,39 @@ function renderReport() {
   if (grouped) addKpi(k, 'Групп', NUMF.format(r.total_rows), false);
   if (r.totals) Object.keys(r.totals).slice(0, 3).forEach(l => addKpi(k, l, fmtCell(r.totals[l]), false));
   // таблица
-  const cols = r.out_cols;
+  const allCols = r.out_cols;
+  const cols = styledCols(allCols);
+  const idxOf = {};
+  allCols.forEach((c, i) => { idxOf[c.name] = i; });
   let h = '<thead><tr>';
-  cols.forEach(c => { h += '<th class="' + (c.type === 'number' ? 'num' : '') + '">' + esc(c.name) + '</th>'; });
+  cols.forEach(c => {
+    const st = styleFor(c.name);
+    h += '<th class="' + (c.type === 'number' ? 'num' : '') + '">' + esc(st.title || c.name) + '</th>';
+  });
   h += '</tr></thead><tbody>';
   r.rows.forEach(row => {
     h += '<tr>';
-    row.forEach((v, i) => { h += '<td class="' + (cols[i].type === 'number' ? 'num' : '') + '">' + esc(fmtCell(v)) + '</td>'; });
+    cols.forEach(c => {
+      const v = row[idxOf[c.name]];
+      const st = styleFor(c.name);
+      const neg = st.neg && typeof v === 'number' && v < 0;
+      h += '<td class="' + (c.type === 'number' ? 'num' : '') + (neg ? ' neg' : '') + '">' + esc(fmtStyled(v, c.name)) + '</td>';
+    });
     h += '</tr>';
   });
   h += '</tbody>';
   if (grouped && r.totals) {
-    h += '<tfoot><tr><td colspan="' + cfg.groups.length + '">Итого</td>';
-    cols.slice(cfg.groups.length).forEach(c => {
-      h += '<td class="num">' + esc(fmtCell(r.totals[c.name] !== undefined ? r.totals[c.name] : null)) + '</td>';
+    const gset = new Set(cfg.groups);
+    const gVisible = cols.filter(c => gset.has(c.name)).length;
+    h += '<tfoot><tr>' + (gVisible ? '<td colspan="' + gVisible + '">Итого</td>' : '');
+    cols.filter(c => !gset.has(c.name)).forEach(c => {
+      const tv = r.totals[c.name] !== undefined ? r.totals[c.name] : null;
+      h += '<td class="num">' + esc(fmtStyled(tv, c.name)) + '</td>';
     });
     h += '</tr></tfoot>';
   }
   $('repTable').innerHTML = h;
+  renderStylePanel();
   $('repNote').textContent = r.total_rows > r.rows.length
     ? 'Показаны первые ' + NUMF.format(r.rows.length) + ' из ' + NUMF.format(r.total_rows) + ' — Excel содержит все'
     : NUMF.format(r.total_rows) + ' строк';
@@ -1021,7 +1442,8 @@ async function doExport(kind) {
   const name = $('repName').value.trim() || 'Отчёт';
   busy(kind === 'xlsx' ? 'Сохраняю Excel…' : 'Сохраняю CSV…');
   try {
-    const r = await call(kind === 'xlsx' ? 'export_excel' : 'export_csv', name);
+    const r = kind === 'xlsx' ? await call('export_excel', name, state.style || null)
+                              : await call('export_csv', name);
     if (r.cancelled) return;
     toast('Сохранено: ' + r.path);
     await call('open_path', r.path);
@@ -1032,6 +1454,10 @@ async function doExport(kind) {
 function tplSource(src) {
   if (!src) return { mode: 'single' };
   if (src.mode === 'union') return { mode: 'union' };
+  if (src.mode === 'model')
+    return { mode: 'model', baseName: src.baseName,
+             links: (src.links || []).map(l => ({ leftName: l.leftName, left_on: l.left_on,
+                                                  rightName: l.rightName, right_on: l.right_on, how: l.how })) };
   if (src.mode === 'join')
     return { mode: 'join', leftName: src.leftName, rightName: src.rightName,
              left_on: src.left_on, right_on: src.right_on, how: src.how };
@@ -1043,7 +1469,7 @@ async function saveTemplate() {
   if (!name) { toast('Дайте отчёту название — оно станет именем шаблона', 'warn'); $('repName').focus(); return; }
   const cfg = currentCfg();
   const old = state.templates.find(t => t.name === name);
-  const tpl = Object.assign({}, cfg, { name, source: tplSource(cfg.source),
+  const tpl = Object.assign({}, cfg, { name, style: state.style || null, source: tplSource(cfg.source),
                                        filePattern: old ? (old.filePattern || '') : '' });
   const r = await call('template_save', tpl);
   state.templates = r.templates || [];
@@ -1058,6 +1484,7 @@ async function loadTemplates() {
 function tplMeta(t) {
   const s = t.source || {};
   const srcTxt = s.mode === 'union' ? 'объединение файлов'
+    : s.mode === 'model' ? 'модель: ' + (s.baseName || '?') + ' + связок: ' + ((s.links || []).length)
     : s.mode === 'join' ? 'связка: ' + (s.leftName || '?') + ' ← ' + (s.rightName || '?')
     : (s.fileName || 'файл');
   return srcTxt + ' · фильтров: ' + (t.filters || []).length +
@@ -1105,7 +1532,21 @@ async function applyTemplate(t) {
   if (s.mode === 'union') {
     if (!optionExists(sel, 'union')) { toast('Шаблон требует несколько файлов с одинаковой структурой', 'err'); return; }
     sel.value = 'union';
-    $('joinPanel').classList.add('hidden');
+    $('joinPanel').classList.add('hidden'); $('modelPanel').classList.add('hidden');
+  } else if (s.mode === 'model') {
+    const B = findByName(s.baseName);
+    if (!B) { toast('Для модели загрузите базовый файл «' + (s.baseName || '?') + '»', 'err'); return; }
+    const links = [];
+    for (const l of (s.links || [])) {
+      const L = findByName(l.leftName), R = findByName(l.rightName);
+      if (!L || !R) { toast('Для модели загрузите файлы «' + (l.leftName || '?') + '» и «' + (l.rightName || '?') + '»', 'err'); return; }
+      links.push({ left: L.id, left_on: l.left_on, right: R.id, right_on: l.right_on, how: l.how || 'left' });
+    }
+    state.model = { base: B.id, links, pos: {} };
+    if (!optionExists(sel, 'model')) { toast('Модель требует несколько загруженных файлов', 'err'); return; }
+    sel.value = 'model';
+    $('joinPanel').classList.add('hidden'); $('modelPanel').classList.remove('hidden');
+    syncModel(); await renderModel();
   } else if (s.mode === 'join') {
     const L = findByName(s.leftName), R = findByName(s.rightName);
     if (!L || !R) { toast('Для связки загрузите файлы «' + (s.leftName || '?') + '» и «' + (s.rightName || '?') + '»', 'err'); return; }
@@ -1130,7 +1571,7 @@ async function applyTemplate(t) {
     state.activeId = f.id;
     renderFiles(); refreshSourceSelect(true);
     sel.value = 's:' + f.id;
-    $('joinPanel').classList.add('hidden');
+    $('joinPanel').classList.add('hidden'); $('modelPanel').classList.add('hidden');
   }
   $('compBox').innerHTML = '';
   (t.computed || []).forEach(c => addCompRow(c));
@@ -1147,14 +1588,16 @@ async function applyTemplate(t) {
   renderAggs(t.aggs || []);
   state.detailSel = new Set((t.detailCols && t.detailCols.length ? t.detailCols : state.curCols)
     .filter(c => state.curCols.includes(c)));
-  renderGroupChips(); fillPivotCol(); renderDetailCols(); refreshSortOptions();
-  $('pivotCol').value = (t.pivot && t.pivot.col && optionExists($('pivotCol'), t.pivot.col)) ? t.pivot.col : '';
+  fillPivotCol(); renderDetailCols(); refreshSortOptions();
+  await setPivot((t.pivot && t.pivot.col && optionExists($('pivotCol'), t.pivot.col)) ? t.pivot.col : '');
+  renderLayout();
   if (t.sort) {
     if (optionExists($('sortField'), t.sort.field || '')) $('sortField').value = t.sort.field || '';
     $('sortDir').value = t.sort.dir === 'asc' ? 'asc' : 'desc';
   }
   if (t.chart && t.chart.type) $('chartType').value = t.chart.type;
   $('repName').value = t.repName || t.name;
+  state.style = t.style || null;
   await buildReport();
   if (t.chart && t.chart.metric && optionExists($('chartMetric'), t.chart.metric)) {
     $('chartMetric').value = t.chart.metric;
@@ -1219,8 +1662,9 @@ async function aiSuggest() {
   renderAggs(cfg.aggs || []);
   if (cfg.detailCols && cfg.detailCols.length)
     state.detailSel = new Set(cfg.detailCols.filter(c => state.curCols.includes(c)));
-  renderGroupChips(); fillPivotCol(); renderDetailCols(); refreshSortOptions();
-  $('pivotCol').value = (cfg.pivot && cfg.pivot.col && optionExists($('pivotCol'), cfg.pivot.col)) ? cfg.pivot.col : '';
+  fillPivotCol(); renderDetailCols(); refreshSortOptions();
+  await setPivot((cfg.pivot && cfg.pivot.col && optionExists($('pivotCol'), cfg.pivot.col)) ? cfg.pivot.col : '');
+  renderLayout();
   if (cfg.sort && optionExists($('sortField'), cfg.sort.field || '')) $('sortField').value = cfg.sort.field || '';
   if (cfg.sort) $('sortDir').value = cfg.sort.dir === 'asc' ? 'asc' : 'desc';
   if (cfg.chart && cfg.chart.type && optionExists($('chartType'), cfg.chart.type)) $('chartType').value = cfg.chart.type;
@@ -1355,6 +1799,549 @@ setTimeout(() => {
     $('dataEmpty').classList.remove('hidden');
   }
 }, 900);
+</script>
+<script>
+'use strict';
+/* ══ Холст модели данных (паттерн Power BI Model View) ══ */
+function syncModel() {
+  if (!state.model) state.model = { base: null, links: [], pos: {} };
+  const m = state.model;
+  const ids = new Set(state.files.map(f => f.id));
+  m.links = (m.links || []).filter(l => ids.has(l.left) && ids.has(l.right));
+  Object.keys(m.pos || {}).forEach(k => { if (!ids.has(k)) delete m.pos[k]; });
+  if (!m.base || !ids.has(m.base)) m.base = state.files.length ? state.files[0].id : null;
+  let i = 0;
+  state.files.forEach(f => {
+    if (!m.pos[f.id]) {
+      m.pos[f.id] = f.id === m.base ? { x: 24, y: 110 }
+        : { x: 300 + (i % 3) * 236, y: 22 + Math.floor(i / 3) * 200 };
+      i++;
+    }
+  });
+}
+async function modelCols(fid) {
+  if (!state.keysCache[fid]) state.keysCache[fid] = (await call('columns', fid)).cols;
+  return state.keysCache[fid];
+}
+let mDrag = null;   // {kind:'card'|'link', ...}
+let mSelLink = -1;
+async function renderModel() {
+  const m = state.model;
+  const box = $('modelCards');
+  box.innerHTML = '';
+  hideLinkTools();
+  if (!m || !state.files.length) { redrawLinks(); return; }
+  for (const f of state.files) {
+    const cols = await modelCols(f.id);
+    const card = document.createElement('div');
+    card.className = 'mtbl' + (f.id === m.base ? ' base' : '');
+    card.dataset.fid = f.id;
+    const pos = m.pos[f.id];
+    card.style.left = pos.x + 'px';
+    card.style.top = pos.y + 'px';
+    const head = document.createElement('div');
+    head.className = 'mhead';
+    const star = document.createElement('button');
+    star.className = 'star'; star.textContent = '★';
+    star.title = 'Сделать базовой таблицей (от неё считаются строки отчёта)';
+    star.addEventListener('mousedown', e => e.stopPropagation());
+    star.addEventListener('click', async () => { m.base = f.id; await renderModel(); await describe(); });
+    const nm = document.createElement('span');
+    nm.className = 'nm'; nm.textContent = f.name; nm.title = f.name;
+    head.appendChild(star); head.appendChild(nm);
+    head.addEventListener('mousedown', e => {
+      mDrag = { kind: 'card', fid: f.id, sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, el: card };
+      e.preventDefault();
+    });
+    const flds = document.createElement('div');
+    flds.className = 'mflds';
+    cols.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'mfield'; row.dataset.fid = f.id; row.dataset.col = c.name;
+      const dot = document.createElement('span'); dot.className = 'tbadge ' + c.type;
+      const fn = document.createElement('span'); fn.className = 'fn'; fn.textContent = c.name; fn.title = c.name;
+      const port = document.createElement('span'); port.className = 'port';
+      row.appendChild(dot); row.appendChild(fn); row.appendChild(port);
+      row.addEventListener('mousedown', e => {
+        mDrag = { kind: 'link', fid: f.id, col: c.name, x: e.clientX, y: e.clientY };
+        e.preventDefault(); e.stopPropagation();
+      });
+      flds.appendChild(row);
+    });
+    flds.addEventListener('scroll', redrawLinks);
+    card.appendChild(head); card.appendChild(flds);
+    box.appendChild(card);
+  }
+  fitModelCanvas();
+  redrawLinks();
+  $('modelHint').textContent = m.links.length
+    ? 'Связок: ' + m.links.length + ' — строки отчёта идут от таблицы со ★, справочники подтягиваются по ключам'
+    : 'Связей пока нет: перетащите ключевое поле (например, «Заказ») на такое же поле другой таблицы';
+}
+function fitModelCanvas() {
+  const m = state.model; let w = 900, hh = 380;
+  Object.values(m.pos || {}).forEach(p => { w = Math.max(w, p.x + 260); hh = Math.max(hh, p.y + 240); });
+  $('modelCards').style.width = w + 'px'; $('modelCards').style.height = hh + 'px';
+  const svg = $('modelSvg'); svg.setAttribute('width', w); svg.setAttribute('height', hh);
+}
+function portPoint(fid, col) {
+  const wrap = $('modelCards').getBoundingClientRect();
+  const card = $('modelCards').querySelector('.mtbl[data-fid="' + fid + '"]');
+  if (!card) return null;
+  const cr = card.getBoundingClientRect();
+  const row = card.querySelector('.mfield[data-col="' + CSS.escape(col) + '"]');
+  if (row) {
+    const rr = row.getBoundingClientRect();
+    const flds = card.querySelector('.mflds').getBoundingClientRect();
+    if (rr.bottom > flds.top && rr.top < flds.bottom)   // строка видима (не проскроллена)
+      return { x: rr.right - wrap.left - 8, y: rr.top + rr.height / 2 - wrap.top };
+  }
+  return { x: cr.right - wrap.left - 8, y: cr.top + cr.height / 2 - wrap.top };
+}
+function linkPath(a, b) {
+  const dx = Math.max(40, Math.abs(b.x - a.x) / 2);
+  return 'M' + a.x + ',' + a.y + ' C' + (a.x + dx) + ',' + a.y + ' ' + (b.x - dx) + ',' + b.y + ' ' + b.x + ',' + b.y;
+}
+function redrawLinks(tempTo) {
+  const svg = $('modelSvg');
+  svg.innerHTML = '';
+  const m = state.model;
+  if (!m) return;
+  m.links.forEach((l, i) => {
+    const a = portPoint(l.left, l.left_on), b = portPoint(l.right, l.right_on);
+    if (!a || !b) return;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', linkPath(a, b));
+    p.setAttribute('class', 'mlink' + (i === mSelLink ? ' sel' : ''));
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    t.textContent = nameOf(l.left) + ' [' + l.left_on + '] → ' + nameOf(l.right) + ' [' + l.right_on + '] · ' +
+      (l.how === 'inner' ? 'только совпавшие' : 'все строки основной ветки');
+    p.appendChild(t);
+    p.addEventListener('click', e => { e.stopPropagation(); selectLink(i, (a.x + b.x) / 2, (a.y + b.y) / 2); });
+    svg.appendChild(p);
+  });
+  if (tempTo && mDrag && mDrag.kind === 'link') {
+    const a = portPoint(mDrag.fid, mDrag.col);
+    if (a) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', linkPath(a, tempTo));
+      p.setAttribute('class', 'mtemp');
+      svg.appendChild(p);
+    }
+  }
+}
+function selectLink(i, x, y) {
+  mSelLink = i;
+  const l = state.model.links[i];
+  $('linkHow').value = l.how || 'left';
+  const lt = $('linkTools');
+  lt.classList.remove('hidden');
+  const wrap = $('modelWrap');
+  lt.style.left = Math.max(4, x - 90 + $('modelCards').offsetLeft) + 'px';
+  lt.style.top = Math.max(4, y - 46) + 'px';
+  redrawLinks();
+}
+function hideLinkTools() { mSelLink = -1; $('linkTools').classList.add('hidden'); }
+function attachedSet() {
+  const m = state.model, s = new Set([m.base]);
+  let moved = true;
+  const rest = m.links.slice();
+  while (moved) {
+    moved = false;
+    for (let i = rest.length - 1; i >= 0; i--) {
+      const l = rest[i];
+      if (s.has(l.left) || s.has(l.right)) { s.add(l.left); s.add(l.right); rest.splice(i, 1); moved = true; }
+    }
+  }
+  return s;
+}
+function modelMouseMove(e) {
+  if (!mDrag) return;
+  if (mDrag.kind === 'card') {
+    const m = state.model, p = m.pos[mDrag.fid];
+    p.x = Math.max(0, mDrag.ox + e.clientX - mDrag.sx);
+    p.y = Math.max(0, mDrag.oy + e.clientY - mDrag.sy);
+    mDrag.el.style.left = p.x + 'px'; mDrag.el.style.top = p.y + 'px';
+    fitModelCanvas(); redrawLinks();
+  } else if (mDrag.kind === 'link') {
+    const wrap = $('modelCards').getBoundingClientRect();
+    document.querySelectorAll('.mfield.drop').forEach(el => el.classList.remove('drop'));
+    const tgt = document.elementFromPoint(e.clientX, e.clientY);
+    const row = tgt && tgt.closest ? tgt.closest('.mfield') : null;
+    if (row && row.dataset.fid !== mDrag.fid) row.classList.add('drop');
+    redrawLinks({ x: e.clientX - wrap.left, y: e.clientY - wrap.top });
+  }
+}
+async function modelMouseUp(e) {
+  if (!mDrag) return;
+  const d = mDrag; mDrag = null;
+  document.querySelectorAll('.mfield.drop').forEach(el => el.classList.remove('drop'));
+  if (d.kind === 'card') { redrawLinks(); return; }
+  redrawLinks();
+  const tgt = document.elementFromPoint(e.clientX, e.clientY);
+  const row = tgt && tgt.closest ? tgt.closest('.mfield') : null;
+  if (!row || row.dataset.fid === d.fid) return;
+  const m = state.model;
+  const att = attachedSet();
+  let L = { fid: d.fid, col: d.col }, R = { fid: row.dataset.fid, col: row.dataset.col };
+  if (!att.has(L.fid) && !att.has(R.fid)) {
+    toast('Сначала соедините одну из этих таблиц с базовой ★', 'warn'); return;
+  }
+  if (!att.has(L.fid) && att.has(R.fid)) { const t = L; L = R; R = t; }  // от модели к новой таблице
+  if (m.links.some(l => l.left === L.fid && l.right === R.fid && l.left_on === L.col && l.right_on === R.col)) {
+    toast('Такая связь уже есть', 'warn'); return;
+  }
+  m.links.push({ left: L.fid, left_on: L.col, right: R.fid, right_on: R.col, how: 'left' });
+  await renderModel();
+  await describe();
+  toast('Связь создана: [' + L.col + '] → [' + R.col + ']');
+}
+
+/* ══ ƒx Конструктор формул v2: 59 функций, автодополнение, живая мини-таблица ══ */
+const FX_FNS = [
+  ['ЕСЛИ(условие; если_да; если_нет)', 'ЕСЛИ(; ; )', 'ветвление по условию. Пример: ЕСЛИ([Км]>1000; "крупный"; "обычный")', 'Логика'],
+  ['И(a; b; …)', 'И(; )', 'истина, когда верны все условия. Пример: И([Км]>0; [Статус]="принят")', 'Логика'],
+  ['ИЛИ(a; b; …)', 'ИЛИ(; )', 'истина, когда верно хотя бы одно условие', 'Логика'],
+  ['НЕ(условие)', 'НЕ()', 'отрицание условия', 'Логика'],
+  ['ПУСТО([Поле])', 'ПУСТО()', 'истина, если значение пустое', 'Логика'],
+  ['НЕПУСТО([Поле])', 'НЕПУСТО()', 'истина, если значение заполнено', 'Логика'],
+  ['ЕСЛИПУСТО(x; замена)', 'ЕСЛИПУСТО(; 0)', 'подставляет замену вместо пустых. Пример: ЕСЛИПУСТО([Км]; 0)', 'Логика'],
+  ['ПЕРЕКЛЮЧ(x; знач1; рез1; …; иначе)', 'ПЕРЕКЛЮЧ(; ""; ; )', 'выбор по значению, аналог SWITCH. Пример: ПЕРЕКЛЮЧ([Статус]; "принят"; 1; "отклонён"; -1; 0)', 'Логика'],
+  ['СЕГОДНЯ()', 'СЕГОДНЯ()', 'текущая дата (без времени)', 'Даты'],
+  ['ДАТА(год; месяц; день)', 'ДАТА(2026; 1; 1)', 'дата-константа для сравнений и диапазонов', 'Даты'],
+  ['ДАТАЗНАЧ(текст)', 'ДАТАЗНАЧ()', 'превращает текст «дд.мм.гггг» в дату', 'Даты'],
+  ['ДНЕЙ(позже; раньше)', 'ДНЕЙ(; )', 'разность дат в календарных днях. Пример: ДНЕЙ(СЕГОДНЯ(); [Дата отгрузки])', 'Даты'],
+  ['РАБДНИ(начало; конец)', 'РАБДНИ(; )', 'рабочих дней между датами (пн–пт)', 'Даты'],
+  ['ДАТАМЕС(дата; ±месяцев)', 'ДАТАМЕС(; 1)', 'сдвигает дату на N месяцев', 'Даты'],
+  ['КОНМЕСЯЦА(дата)', 'КОНМЕСЯЦА()', 'последний день месяца даты', 'Даты'],
+  ['НАЧМЕСЯЦА(дата)', 'НАЧМЕСЯЦА()', 'первый день месяца даты', 'Даты'],
+  ['ГОД(дата)', 'ГОД()', 'год из даты', 'Даты'],
+  ['МЕСЯЦ(дата)', 'МЕСЯЦ()', 'номер месяца 1–12', 'Даты'],
+  ['ДЕНЬ(дата)', 'ДЕНЬ()', 'день месяца', 'Даты'],
+  ['КВАРТАЛ(дата)', 'КВАРТАЛ()', 'квартал 1–4', 'Даты'],
+  ['ДЕНЬНЕД(дата)', 'ДЕНЬНЕД()', 'день недели: 1 = понедельник … 7 = воскресенье', 'Даты'],
+  ['НОМНЕДЕЛИ(дата)', 'НОМНЕДЕЛИ()', 'номер недели по ISO', 'Даты'],
+  ['ОКРУГЛ(x; знаков)', 'ОКРУГЛ(; 2)', 'округление до N знаков', 'Числа'],
+  ['ОКРУГЛВВЕРХ(x; знаков)', 'ОКРУГЛВВЕРХ(; 0)', 'округление вверх', 'Числа'],
+  ['ОКРУГЛВНИЗ(x; знаков)', 'ОКРУГЛВНИЗ(; 0)', 'округление вниз', 'Числа'],
+  ['ЦЕЛОЕ(x)', 'ЦЕЛОЕ()', 'целая часть числа', 'Числа'],
+  ['ОСТАТ(a; b)', 'ОСТАТ(; )', 'остаток от деления', 'Числа'],
+  ['АБС(x)', 'АБС()', 'модуль числа', 'Числа'],
+  ['ЗНАК(x)', 'ЗНАК()', '-1, 0 или 1 по знаку', 'Числа'],
+  ['КОРЕНЬ(x)', 'КОРЕНЬ()', 'квадратный корень', 'Числа'],
+  ['СТЕПЕНЬ(a; b)', 'СТЕПЕНЬ(; 2)', 'a в степени b', 'Числа'],
+  ['МИН(a; b)', 'МИН(; )', 'меньшее из двух', 'Числа'],
+  ['МАКС(a; b)', 'МАКС(; )', 'большее из двух', 'Числа'],
+  ['ЧИСЛО(текст)', 'ЧИСЛО()', 'превращает текст «1 200,5» в число', 'Числа'],
+  ['СЦЕПИТЬ(a; b; …)', 'СЦЕПИТЬ(; "-"; )', 'склейка текстов. Пример: СЦЕПИТЬ([Менеджер]; " / "; [Статус])', 'Текст'],
+  ['ДЛСТР(текст)', 'ДЛСТР()', 'длина текста в символах', 'Текст'],
+  ['ЛЕВСИМВ(текст; n)', 'ЛЕВСИМВ(; 3)', 'первые n символов', 'Текст'],
+  ['ПРАВСИМВ(текст; n)', 'ПРАВСИМВ(; 3)', 'последние n символов', 'Текст'],
+  ['ПСТР(текст; начало; кол-во)', 'ПСТР(; 1; 5)', 'фрагмент с позиции (счёт с 1)', 'Текст'],
+  ['СЖПРОБЕЛЫ(текст)', 'СЖПРОБЕЛЫ()', 'убирает пробелы по краям', 'Текст'],
+  ['ПРОПИСН(текст)', 'ПРОПИСН()', 'ВЕРХНИЙ регистр', 'Текст'],
+  ['СТРОЧН(текст)', 'СТРОЧН()', 'нижний регистр', 'Текст'],
+  ['ПОДСТАВИТЬ(текст; что; на)', 'ПОДСТАВИТЬ(; ""; "")', 'замена подстроки', 'Текст'],
+  ['НАЙТИ(что; где)', 'НАЙТИ(""; )', 'позиция подстроки (0 — не найдено)', 'Текст'],
+  ['СОДЕРЖИТ(текст; "фрагмент")', 'СОДЕРЖИТ(; "")', 'истина, если текст содержит фрагмент (без учёта регистра)', 'Текст'],
+  ['НАЧИНАЕТСЯ(текст; "фрагмент")', 'НАЧИНАЕТСЯ(; "")', 'истина, если текст начинается с фрагмента', 'Текст'],
+  ['ЗАКАНЧИВАЕТСЯ(текст; "фрагмент")', 'ЗАКАНЧИВАЕТСЯ(; "")', 'истина, если текст заканчивается фрагментом', 'Текст'],
+  ['ТЕКСТ(дата; "формат")', 'ТЕКСТ(; "ММ.ГГГГ")', 'дата в текст: ГГГГ, ГГ, ММ, ДД. «ММ.ГГГГ» удобно для группировки по месяцам', 'Текст'],
+  ['ИТОГ([Числа])', 'ИТОГ()', 'сумма по всему столбцу источника — знаменатель для долей', 'Итоги'],
+  ['СРЗНАЧВСЕГО([Числа])', 'СРЗНАЧВСЕГО()', 'среднее по всему столбцу', 'Итоги'],
+  ['ДОЛЯ([Числа])', 'ДОЛЯ()', 'доля строки от итога столбца (0…1)', 'Итоги'],
+  ['НАРАСТИТОГ([Числа])', 'НАРАСТИТОГ()', 'нарастающий итог сверху вниз', 'Итоги'],
+  ['РАНГ([Числа])', 'РАНГ()', 'место по убыванию: 1 — наибольшее', 'Итоги'],
+  ['СУММАПО([Числа]; [Ключ])', 'СУММАПО(; )', 'сумма по группе. Пример: СУММАПО([Км]; [Менеджер]) — итог менеджера в каждой его строке', 'Итоги'],
+  ['СРЗНАЧПО([Числа]; [Ключ])', 'СРЗНАЧПО(; )', 'среднее по группе', 'Итоги'],
+  ['КОЛПО([Поле]; [Ключ])', 'КОЛПО(; )', 'количество заполненных в группе', 'Итоги'],
+  ['МИНПО([Числа]; [Ключ])', 'МИНПО(; )', 'минимум по группе', 'Итоги'],
+  ['МАКСПО([Числа]; [Ключ])', 'МАКСПО(; )', 'максимум по группе', 'Итоги'],
+  ['ДОЛЯПО([Числа]; [Ключ])', 'ДОЛЯПО(; )', 'доля строки внутри группы — «вес заказа у клиента»', 'Итоги'],
+  ['СУММЕСЛИ([Числа]; условие)', 'СУММЕСЛИ(; )', 'сумма столбца по условию. Пример: СУММЕСЛИ([Км]; [Статус]="принят")', 'Итоги'],
+  ['СЧЁТЕСЛИ(условие)', 'СЧЁТЕСЛИ()', 'сколько строк удовлетворяет условию', 'Итоги'],
+  ['СРЗНАЧЕСЛИ([Числа]; условие)', 'СРЗНАЧЕСЛИ(; )', 'среднее по условию', 'Итоги'],
+];
+const FX_CATS = ['Все', 'Логика', 'Даты', 'Числа', 'Текст', 'Итоги'];
+let fxRow = null, fxTimer = null, fxCat = 'Все', acItems = [], acIdx = -1;
+
+function insertAtCursor(ta, text, caretInside) {
+  const s = ta.selectionStart || 0, e = ta.selectionEnd || 0;
+  ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+  let caret = s + text.length;
+  if (caretInside) {
+    const p = text.indexOf('(');
+    if (p >= 0 && !text.endsWith('()')) caret = s + p + 1;
+  }
+  ta.selectionStart = ta.selectionEnd = caret;
+  ta.focus();
+  fxScheduleCheck();
+}
+function computedBefore(row) {
+  const out = [];
+  for (const r of $('compBox').querySelectorAll('.crow')) {
+    if (r === row) break;
+    const i = r.querySelectorAll('input');
+    if (i[0].value.trim() && i[1].value.trim()) out.push({ name: i[0].value.trim(), expr: i[1].value.trim() });
+  }
+  return out;
+}
+function showDoc(f) {
+  $('fxDoc').innerHTML = '<b>' + esc(f[0]) + '</b><br>' + esc(f[2]);
+}
+function renderFxPalette() {
+  const q = ($('fxSearch').value || '').toLowerCase();
+  const fb = $('fxFields');
+  fb.innerHTML = '';
+  state.curCols.filter(c => !q || c.toLowerCase().includes(q)).forEach(c => {
+    const b = document.createElement('button'); b.type = 'button';
+    const dot = document.createElement('span'); dot.className = 'tbadge ' + (state.curTypes[c] || 'text');
+    b.appendChild(dot); b.appendChild(document.createTextNode(c));
+    b.addEventListener('click', () => insertAtCursor($('fxExpr'), '[' + c + ']', false));
+    fb.appendChild(b);
+  });
+  const tabs = $('fxTabs');
+  tabs.innerHTML = '';
+  FX_CATS.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.textContent = c;
+    b.className = c === fxCat ? 'on' : '';
+    b.addEventListener('click', () => { fxCat = c; renderFxPalette(); });
+    tabs.appendChild(b);
+  });
+  const fn = $('fxFns');
+  fn.innerHTML = '';
+  FX_FNS.filter(f => (fxCat === 'Все' || f[3] === fxCat) &&
+                     (!q || f[0].toLowerCase().includes(q) || f[2].toLowerCase().includes(q)))
+    .forEach(f => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'fxfn';
+      b.innerHTML = '<span>' + esc(f[0].split('(')[0]) + '</span><small> — ' + esc(f[2].split('.')[0]) + '</small>';
+      b.addEventListener('mouseenter', () => showDoc(f));
+      b.addEventListener('click', () => { showDoc(f); insertAtCursor($('fxExpr'), f[1], true); });
+      fn.appendChild(b);
+    });
+}
+/* — автодополнение — */
+function fxToken() {
+  const ta = $('fxExpr');
+  const pos = ta.selectionStart || 0;
+  const s = ta.value.slice(0, pos);
+  let m = s.match(/\[([^\]\[]*)$/);
+  if (m) return { kind: 'col', prefix: m[1], start: pos - m[1].length - 1, end: pos };
+  m = s.match(/([А-Яа-яЁёA-Za-z]+)$/);
+  if (m) return { kind: 'fn', prefix: m[1], start: pos - m[1].length, end: pos };
+  return null;
+}
+function fxAutoUpdate() {
+  const list = $('fxAutoList');
+  const tk = fxToken();
+  acItems = []; acIdx = 0;
+  if (tk) {
+    if (tk.kind === 'col') {
+      const q = tk.prefix.toLowerCase();
+      acItems = state.curCols.filter(c => c.toLowerCase().includes(q)).slice(0, 8)
+        .map(c => ({ label: c, hint: state.curTypes[c] === 'number' ? 'число' : state.curTypes[c] === 'date' ? 'дата' : 'текст',
+                     tk, text: '[' + c + ']', inside: false }));
+    } else {
+      const q = tk.prefix.toUpperCase();
+      acItems = FX_FNS.filter(f => f[0].toUpperCase().startsWith(q)).slice(0, 8)
+        .map(f => ({ label: f[0].split('(')[0] + '(…)', hint: f[3], tk, text: f[1], inside: true, meta: f }));
+    }
+  }
+  if (!acItems.length) { list.classList.add('hidden'); return; }
+  list.innerHTML = '';
+  acItems.forEach((it, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = i === acIdx ? 'act' : '';
+    b.innerHTML = '<span>' + esc(it.label) + '</span><small>' + esc(it.hint || '') + '</small>';
+    b.addEventListener('mousedown', e => { e.preventDefault(); fxAccept(it); });
+    list.appendChild(b);
+  });
+  list.classList.remove('hidden');
+}
+function fxAccept(it) {
+  const ta = $('fxExpr');
+  ta.value = ta.value.slice(0, it.tk.start) + it.text + ta.value.slice(it.tk.end);
+  let caret = it.tk.start + it.text.length;
+  if (it.inside) {
+    const pi = it.text.indexOf('(');
+    if (pi >= 0 && !it.text.endsWith('()')) caret = it.tk.start + pi + 1;
+  }
+  ta.selectionStart = ta.selectionEnd = caret;
+  ta.focus();
+  if (it.meta) showDoc(it.meta);
+  $('fxAutoList').classList.add('hidden');
+  acItems = [];
+  fxScheduleCheck();
+}
+function fxKeydown(e) {
+  if ($('fxAutoList').classList.contains('hidden') || !acItems.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    acIdx = (acIdx + (e.key === 'ArrowDown' ? 1 : acItems.length - 1)) % acItems.length;
+    [...$('fxAutoList').children].forEach((b, i) => b.classList.toggle('act', i === acIdx));
+  } else if (e.key === 'Enter' || e.key === 'Tab') {
+    e.preventDefault();
+    fxAccept(acItems[acIdx]);
+  } else if (e.key === 'Escape') {
+    $('fxAutoList').classList.add('hidden');
+    acItems = [];
+  }
+}
+/* — избранное — */
+function fxFavs() { return (state.settings && state.settings.formula_snippets) || []; }
+function renderFavs() {
+  const box = $('fxFavs');
+  box.innerHTML = '';
+  const list = fxFavs();
+  if (!list.length) return;
+  const lab = document.createElement('span'); lab.className = 'hint'; lab.textContent = 'избранное:';
+  box.appendChild(lab);
+  list.forEach((f, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'exch';
+    b.title = f;
+    b.textContent = f.length > 44 ? f.slice(0, 42) + '…' : f;
+    const del = document.createElement('b'); del.textContent = '✕';
+    del.addEventListener('click', async e => {
+      e.stopPropagation();
+      list.splice(i, 1);
+      await call('save_settings', { formula_snippets: list });
+      renderFavs();
+    });
+    b.appendChild(del);
+    b.addEventListener('click', () => { $('fxExpr').value = f; fxCheck(); });
+    box.appendChild(b);
+  });
+}
+async function fxFavAdd() {
+  const expr = $('fxExpr').value.trim();
+  if (!expr) { toast('Формула пуста', 'warn'); return; }
+  const list = fxFavs();
+  if (!list.includes(expr)) {
+    list.unshift(expr);
+    if (list.length > 20) list.pop();
+    state.settings.formula_snippets = list;
+    await call('save_settings', { formula_snippets: list });
+  }
+  renderFavs();
+  toast('Формула в избранном — будет доступна во всех отчётах');
+}
+/* — модалка — */
+function openFx(row) {
+  fxRow = row;
+  const i = row.querySelectorAll('input');
+  $('fxName').value = i[0].value;
+  $('fxExpr').value = i[1].value;
+  $('fxSearch').value = '';
+  fxCat = 'Все';
+  renderFxPalette();
+  renderFavs();
+  $('fxAutoList').classList.add('hidden');
+  $('fxDoc').textContent = 'Наведите или кликните на функцию — здесь появятся описание и пример.';
+  $('fxPreview').className = '';
+  $('fxPreview').textContent = 'Введите формулу — проверка запустится сама.';
+  $('fxBack').classList.remove('hidden');
+  if ($('fxExpr').value.trim()) fxCheck();
+}
+function fxScheduleCheck() {
+  clearTimeout(fxTimer);
+  fxTimer = setTimeout(fxCheck, 600);
+}
+async function fxCheck() {
+  const expr = $('fxExpr').value.trim();
+  const pv = $('fxPreview');
+  if (!expr) { pv.className = ''; pv.textContent = 'Введите формулу — проверка запустится сама.'; return; }
+  pv.className = ''; pv.textContent = 'Проверяю на данных…';
+  let r;
+  try {
+    r = await call('validate_formula', sourceCfg(), computedBefore(fxRow), $('fxName').value.trim(), expr);
+  } catch (e) { pv.className = 'err'; pv.textContent = 'Не удалось проверить: источник не готов'; return; }
+  if (r.err) { pv.className = 'err'; pv.innerHTML = '<div class="fx-errline">✕ Ошибка</div>' + esc(r.err); return; }
+  const tn = { number: 'число', date: 'дата', text: 'текст' }[r.type] || r.type;
+  let html = '<div class="fx-okline">✓ Тип результата: ' + tn + '</div>';
+  if (r.rows && r.rows.length) {
+    const rn = $('fxName').value.trim() || 'Результат';
+    html += '<table><thead><tr>' + (r.cols || []).map(c => '<th>' + esc(c) + '</th>').join('') +
+            '<th class="res">' + esc(rn) + '</th></tr></thead><tbody>';
+    r.rows.forEach(row => {
+      html += '<tr>' + row.map((v, i2) =>
+        '<td class="' + (i2 === row.length - 1 ? 'res' : '') + '">' + esc(fmtCell(v)) + '</td>').join('') + '</tr>';
+    });
+    html += '</tbody></table>';
+  } else {
+    html += 'Первые значения: ' + (r.sample || []).map(fmtCell).join(' · ');
+  }
+  pv.className = '';
+  pv.innerHTML = html;
+}
+function fxSave() {
+  if (!fxRow) return;
+  const i = fxRow.querySelectorAll('input');
+  i[0].value = $('fxName').value.trim();
+  i[1].value = $('fxExpr').value.trim();
+  $('fxBack').classList.add('hidden');
+  describe();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('mousemove', modelMouseMove);
+  document.addEventListener('mouseup', modelMouseUp);
+  $('modelWrap').addEventListener('click', e => { if (e.target === $('modelWrap') || e.target === $('modelCards') || e.target === $('modelSvg')) hideLinkTools(); });
+  $('linkHow').addEventListener('change', async () => {
+    if (mSelLink >= 0 && state.model.links[mSelLink]) {
+      state.model.links[mSelLink].how = $('linkHow').value;
+      redrawLinks(); await describe();
+    }
+  });
+  $('linkDel').addEventListener('click', async () => {
+    if (mSelLink >= 0) {
+      state.model.links.splice(mSelLink, 1);
+      hideLinkTools(); await renderModel(); await describe();
+    }
+  });
+  $('fxExpr').addEventListener('input', () => { fxAutoUpdate(); fxScheduleCheck(); });
+  $('fxExpr').addEventListener('keydown', fxKeydown);
+  $('fxExpr').addEventListener('blur', () => setTimeout(() => $('fxAutoList').classList.add('hidden'), 200));
+  $('fxName').addEventListener('input', fxScheduleCheck);
+  $('fxSearch').addEventListener('input', renderFxPalette);
+  $('btnFxClose').addEventListener('click', () => $('fxBack').classList.add('hidden'));
+  $('btnFxSave').addEventListener('click', fxSave);
+  $('btnFxFav').addEventListener('click', fxFavAdd);
+  $('fxBack').addEventListener('click', e => { if (e.target === $('fxBack')) $('fxBack').classList.add('hidden'); });
+  $('fxExamples').querySelectorAll('.exch').forEach(b =>
+    b.addEventListener('click', () => { $('fxExpr').value = b.textContent.replace('✕', ''); fxCheck(); }));
+  $('detAll').addEventListener('click', () => { state.detailSel = new Set(state.curCols); renderDetailCols(); refreshSortOptions(); });
+  $('detNone').addEventListener('click', () => { state.detailSel = new Set(); renderDetailCols(); refreshSortOptions(); });
+  $('detSearch').addEventListener('input', renderDetailCols);
+  $('grpSearch').addEventListener('input', renderFieldsPanel);
+  document.querySelectorAll('.zone').forEach(z => {
+    z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+    z.addEventListener('dragleave', () => z.classList.remove('over'));
+    z.addEventListener('drop', async e => {
+      e.preventDefault(); z.classList.remove('over');
+      const c = e.dataTransfer.getData('text/col');
+      if (!c || !state.curCols.includes(c)) return;
+      const kind = z.dataset.zone;
+      if (kind === 'rows') addToRows(c);
+      else if (kind === 'cols') await setPivot(c);
+      else if (kind === 'vals') {
+        const t = state.curTypes[c];
+        addAggRow({ col: c, fn: t === 'number' ? 'sum' : 'count' });
+        refreshSortOptions(); renderFieldsPanel();
+      }
+    });
+  });
+  $('btnStyleApply').addEventListener('click', () => { readStylePanel(); renderReport(); toast('Оформление применено — Excel сохранится в этом же виде'); });
+  $('btnStyleReset').addEventListener('click', () => { state.style = null; renderReport(); });
+  $('btnAiFx').addEventListener('click', async () => {
+    const q = $('aiFxText').value.trim();
+    if (!q) { toast('Опишите, что должна считать формула', 'warn'); return; }
+    busy('✦ ИИ пишет формулу…');
+    try {
+      const r = await call('ai_formula', q, sourceCfg(), computedBefore(fxRow));
+      if (r.formula) { $('fxExpr').value = r.formula; fxCheck(); }
+    } finally { unbusy(); }
+  });
+});
 </script>
 </body>
 </html>
