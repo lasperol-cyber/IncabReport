@@ -204,38 +204,176 @@ def _norm_key(s):
 
 
 _CC_TOKEN_RX = re.compile(r'\[([^\[\]]+)\]')
-_CC_SAFE_RX = re.compile(r'^[\s0-9+\-*/().,<>=!&|c_]*$')
+_STR_RX = re.compile(r'"[^"]*"|\'[^\']*\'')
+_TOK_RX = re.compile(r'(?<!\w)[A-Za-zА-Яа-яЁё_]\w*')
+_EQ_RX = re.compile(r'(?<![<>!=])=(?!=)')
+
+
+def _f_idx(*xs):
+    for x in xs:
+        if isinstance(x, pd.Series):
+            return x.index
+    return None
+
+
+def _f_wrap(r, idx):
+    if isinstance(r, np.ndarray) and idx is not None and len(r) == len(idx):
+        return pd.Series(r, index=idx)
+    return r
+
+
+def _f_if(c, a, b):
+    return _f_wrap(np.where(c, a, b), _f_idx(c, a, b))
+
+
+def _f_and(*xs):
+    r = xs[0]
+    for x in xs[1:]:
+        r = np.logical_and(r, x)
+    return _f_wrap(np.asarray(r), _f_idx(*xs)) if isinstance(r, np.ndarray) else r
+
+
+def _f_or(*xs):
+    r = xs[0]
+    for x in xs[1:]:
+        r = np.logical_or(r, x)
+    return _f_wrap(np.asarray(r), _f_idx(*xs)) if isinstance(r, np.ndarray) else r
+
+
+def _f_not(x):
+    r = np.logical_not(x)
+    return _f_wrap(np.asarray(r), _f_idx(x)) if isinstance(r, np.ndarray) else r
+
+
+def _f_isna(x):
+    return x.isna() if isinstance(x, pd.Series) else pd.isna(x)
+
+
+def _f_notna(x):
+    return x.notna() if isinstance(x, pd.Series) else not pd.isna(x)
+
+
+def _f_today():
+    return pd.Timestamp.today().normalize()
+
+
+def _f_date(y, m, d):
+    return pd.Timestamp(int(y), int(m), int(d))
+
+
+def _f_days(a, b):
+    d = a - b
+    if isinstance(d, pd.Series):
+        return d.dt.days
+    return d.days if hasattr(d, 'days') else np.nan
+
+
+def _f_part(x, attr):
+    return getattr(x.dt, attr) if isinstance(x, pd.Series) else getattr(x, attr)
+
+
+def _f_year(x):
+    return _f_part(x, 'year')
+
+
+def _f_month(x):
+    return _f_part(x, 'month')
+
+
+def _f_dayn(x):
+    return _f_part(x, 'day')
+
+
+def _f_round(x, n=0):
+    return _f_wrap(np.round(x, int(n)), _f_idx(x))
+
+
+def _f_abs(x):
+    return _f_wrap(np.abs(x), _f_idx(x))
+
+
+def _f_min(a, b):
+    return _f_wrap(np.minimum(a, b), _f_idx(a, b))
+
+
+def _f_max(a, b):
+    return _f_wrap(np.maximum(a, b), _f_idx(a, b))
+
+
+# порядок важен: длинные имена заменяются раньше коротких (НЕПУСТО до НЕ и ПУСТО)
+FORMULA_FUNCS = [
+    ('НЕПУСТО', '_notna', _f_notna), ('СЕГОДНЯ', '_today', _f_today),
+    ('ОКРУГЛ', '_round', _f_round), ('МЕСЯЦ', '_month', _f_month),
+    ('ПУСТО', '_isna', _f_isna), ('ЕСЛИ', '_if', _f_if),
+    ('ДНЕЙ', '_days', _f_days), ('ДАТА', '_date', _f_date),
+    ('ГОД', '_year', _f_year), ('ДЕНЬ', '_dayn', _f_dayn),
+    ('МИН', '_fmin', _f_min), ('МАКС', '_fmax', _f_max),
+    ('АБС', '_abs', _f_abs), ('ИЛИ', '_or', _f_or),
+    ('НЕ', '_not', _f_not), ('И', '_and', _f_and),
+]
+_FN_IMPL = {al: fn for _, al, fn in FORMULA_FUNCS}
+
+
+def eval_formula(df, expr):
+    """Вычисляет формулу над таблицей. Синтаксис в стиле Excel (рус.):
+    [Колонка], функции ЕСЛИ/И/ИЛИ/…, аргументы через «;», десятичная запятая,
+    строки в кавычках, сравнения = <> > >= < <=.
+    Возвращает (Series|скаляр, None) или (None, 'текст ошибки')."""
+    work = expr
+    local = {}
+    # 1) строковые литералы -> s0..
+    def _take_str(m):
+        k = f's{len([x for x in local if x.startswith("s")])}'
+        local[k] = m.group(0)[1:-1]
+        return k
+    work = _STR_RX.sub(_take_str, work)
+    # 2) [колонки] -> c0..
+    names = _CC_TOKEN_RX.findall(work)
+    missing = [n for n in names if n not in df.columns]
+    if missing:
+        return None, 'нет колонок: ' + ', '.join(missing)
+    for i, n in enumerate(dict.fromkeys(names)):
+        local[f'c{i}'] = df[n]
+        work = work.replace(f'[{n}]', f'c{i}')
+    # 3) имена функций -> безопасные алиасы
+    for ru, al, _ in FORMULA_FUNCS:
+        work = re.sub(rf'(?i)(?<![\wА-Яа-яЁё]){ru}\s*\(', al + '(', work)
+    # 4) десятичная запятая -> точка, «;» -> «,», «=» -> «==», «<>» -> «!=»
+    work = work.replace(',', '.').replace(';', ',').replace('<>', '!=')
+    work = _EQ_RX.sub('==', work)
+    # 5) контроль токенов: остаться могут только колонки, строки и функции
+    allowed = set(local) | set(_FN_IMPL)
+    bad = sorted(set(_TOK_RX.findall(work)) - allowed)
+    if bad:
+        return None, ('неизвестные имена: ' + ', '.join(bad) +
+                      ' — колонки берите в [квадратные скобки], '
+                      'доступные функции: ' + ', '.join(f[0] for f in FORMULA_FUNCS))
+    env = dict(local)
+    env.update(_FN_IMPL)
+    try:
+        res = eval(compile(work, '<формула>', 'eval'), {'__builtins__': {}}, env)
+    except Exception as e:
+        return None, f'ошибка вычисления — {e}'
+    return res, None
 
 
 def apply_computed(df, types, computed, warnings):
-    """Вычисляемые колонки. Синтаксис: [Имя колонки] * 2, ([Дата 1] - [Дата 2]) -> дни."""
+    """Вычисляемые колонки: [Колонка], функции Excel (рус.), «;» между аргументами."""
     for cc in computed or []:
         name = (cc.get('name') or '').strip()
         expr = (cc.get('expr') or '').strip()
         if not name or not expr:
             continue
-        names = _CC_TOKEN_RX.findall(expr)
-        missing = [n for n in names if n not in df.columns]
-        if missing:
-            warnings.append(f'«{name}»: нет колонок {", ".join(missing)}')
-            continue
-        local, work = {}, expr
-        for i, n in enumerate(dict.fromkeys(names)):
-            alias = f'c{i}'
-            local[alias] = df[n]
-            work = work.replace(f'[{n}]', alias)
-        if not _CC_SAFE_RX.match(work):
-            warnings.append(f'«{name}»: в выражении допустимы только [колонки], числа и + - * / ( ) сравнения')
-            continue
-        try:
-            res = pd.eval(work.replace(',', '.'), local_dict=local, engine='python')
-        except Exception as e:
-            warnings.append(f'«{name}»: ошибка выражения — {e}')
+        res, err = eval_formula(df, expr)
+        if err:
+            warnings.append(f'«{name}»: {err}')
             continue
         if not isinstance(res, pd.Series):
             res = pd.Series([res] * len(df), index=df.index)
         if pd.api.types.is_timedelta64_dtype(res):
             res = res.dt.days.astype('float')  # разность дат -> дни
+        if pd.api.types.is_bool_dtype(res):
+            res = res.astype(int)              # логика -> 1/0
         df[name] = res
         if pd.api.types.is_datetime64_any_dtype(res):
             types[name] = 'date'
@@ -244,6 +382,30 @@ def apply_computed(df, types, computed, warnings):
         else:
             types[name] = 'text'
     return df, types
+
+
+def preview_formula(df, types, computed_before, name, expr):
+    """Живая проверка формулы для конструктора: тип + первые значения на образце."""
+    sample = df.head(200).copy()
+    w = []
+    sample, st = apply_computed(sample, dict(types), computed_before, w)
+    res, err = eval_formula(sample, expr)
+    if err:
+        return {'err': err}
+    if not isinstance(res, pd.Series):
+        res = pd.Series([res] * len(sample), index=sample.index)
+    if pd.api.types.is_timedelta64_dtype(res):
+        res = res.dt.days.astype('float')
+    if pd.api.types.is_bool_dtype(res):
+        res = res.astype(int)
+    if pd.api.types.is_datetime64_any_dtype(res):
+        t = 'date'
+    elif pd.api.types.is_numeric_dtype(res):
+        t = 'number'
+    else:
+        t = 'text'
+    vals = [cell_out(v) for v in res.head(5)]
+    return {'ok': True, 'type': t, 'sample': vals}
 
 
 def assemble(store, source, computed=None):
@@ -302,6 +464,82 @@ def assemble(store, source, computed=None):
                  f'по «{lk}»')
         if how == 'left' and ren:
             warnings.append(f'Связка: найдено соответствие для {matched} из {len(df)} строк')
+    elif mode == 'model':
+        base = source.get('base')
+        if (not base or base not in store.files) and source.get('baseName'):
+            base = store.find_by_name(source['baseName'])
+        if not base or base not in store.files:
+            raise ValueError('Базовая таблица модели не найдена — загрузите файлы')
+
+        def _fid(l, key, nkey):
+            fid = l.get(key)
+            if not fid or fid not in store.files:
+                fid = store.find_by_name(l.get(nkey) or '')
+            return fid
+
+        pending = []
+        for l in (source.get('links') or []):
+            lf, rf = _fid(l, 'left', 'leftName'), _fid(l, 'right', 'rightName')
+            if not lf or not rf:
+                raise ValueError('Связка ссылается на файл, который не загружен: '
+                                 + str(l.get('leftName') or l.get('rightName') or '?'))
+            pending.append({'lf': lf, 'rf': rf, 'lk': l.get('left_on'), 'rk': l.get('right_on'),
+                            'how': 'inner' if l.get('how') == 'inner' else 'left'})
+        bdf, bcols, btypes = store.table(base)
+        df = bdf.copy()
+        types = dict(btypes)
+        colmap = {(base, c): c for c in bcols}
+        attached = {base}
+        nlinks = len(pending)
+        while pending:
+            progressed = False
+            for l in pending[:]:
+                if l['rf'] in attached and l['lf'] not in attached:
+                    # связь протянута «наоборот» — разворачиваем
+                    l['lf'], l['rf'], l['lk'], l['rk'] = l['rf'], l['lf'], l['rk'], l['lk']
+                if l['lf'] not in attached:
+                    continue
+                if l['rf'] in attached:
+                    pending.remove(l)
+                    warnings.append('Лишняя связка пропущена: обе таблицы уже в модели')
+                    progressed = True
+                    continue
+                lcol = colmap.get((l['lf'], l['lk']))
+                if not lcol or lcol not in df.columns:
+                    raise ValueError(f'Ключ «{l["lk"]}» не найден в модели')
+                rdf, rcols, rtypes = store.table(l['rf'])
+                if l['rk'] not in rcols:
+                    raise ValueError(f'Ключ «{l["rk"]}» не найден в «{store.files[l["rf"]]["name"]}»')
+                short = os.path.splitext(store.files[l['rf']]['name'])[0]
+                R = rdf.copy()
+                R['__k'] = _norm_key(R[l['rk']])
+                R = R.drop(columns=[l['rk']]).drop_duplicates(subset='__k', keep='first')
+                ren = {}
+                for c in R.columns:
+                    if c == '__k':
+                        continue
+                    nc = c if c not in df.columns else f'{c} · {short}'
+                    k = 2
+                    while nc in df.columns:
+                        nc = f'{c} · {short} ({k})'
+                        k += 1
+                    ren[c] = nc
+                R = R.rename(columns=ren)
+                df = df.assign(__k=_norm_key(df[lcol])).merge(R, on='__k', how=l['how']).drop(columns='__k')
+                for c, nc in ren.items():
+                    colmap[(l['rf'], c)] = nc
+                    types[nc] = rtypes[c]
+                colmap[(l['rf'], l['rk'])] = lcol  # ключ справочника «слился» с левым
+                if l['how'] == 'left' and ren:
+                    first = list(ren.values())[0]
+                    warnings.append(f'{short}: найдено {int(df[first].notna().sum())} из {len(df)}')
+                attached.add(l['rf'])
+                pending.remove(l)
+                progressed = True
+            if not progressed:
+                raise ValueError('Связки не образуют цепочку от базовой таблицы — '
+                                 'соедините каждую таблицу с базовой напрямую или через другие')
+        label = f'Модель: {store.files[base]["name"]} + связок: {nlinks}'
     else:
         fid = source.get('file_id')
         if not fid and source.get('fileName'):
