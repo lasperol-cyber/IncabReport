@@ -16,7 +16,7 @@ import exporter as X
 import ai as AI
 
 APP_NAME = 'Инкаб · Студия отчётов'
-APP_VERSION = '2.1.0'
+APP_VERSION = '2.3.0'
 
 # Портативная схема: данные лежат рядом с exe (или с app.py при разработке)
 if getattr(sys, 'frozen', False):
@@ -277,7 +277,7 @@ class Api:
             src = t.get('source') or {}
             if src.get('mode') not in (None, 'single'):
                 log.append({'tpl': t['name'], 'status': 'пропущен',
-                            'note': 'объединение/связка — соберите на шаге 02'})
+                            'note': 'объединение/связка/модель — соберите на шаге 02'})
                 continue
             path = E.batch_match(folder, t)
             if not path:
@@ -302,6 +302,18 @@ class Api:
             except Exception as e:
                 log.append({'tpl': t['name'], 'status': 'ошибка', 'note': str(e)})
         return {'log': log, 'out_dir': out_dir, 'folder': folder}
+
+    @guard
+    def distinct_values(self, source, computed, col):
+        """Частые значения колонки — подсказки в фильтрах."""
+        df, _, _, _ = E.assemble(self.store, source, computed)
+        return {'values': E.distinct_values(df, col)}
+
+    @guard
+    def validate_formula(self, source, computed_before, name, expr):
+        """Живая проверка формулы: тип результата и первые значения на образце."""
+        df, types, _, _ = E.assemble(self.store, source, None)
+        return E.preview_formula(df, types, computed_before or [], name, expr)
 
     # ── ИИ ────────────────────────────────────────────────────────────────
     @guard

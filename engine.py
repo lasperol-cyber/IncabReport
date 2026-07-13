@@ -12,7 +12,8 @@ import pandas as pd
 
 # ── Метки агрегатов (совместимы с шаблонами веб-версии) ──────────────────
 AGG_LABEL = {'count': 'Количество', 'sum': 'Сумма', 'avg': 'Среднее',
-             'min': 'Минимум', 'max': 'Максимум', 'distinct': 'Уникальных'}
+             'min': 'Минимум', 'max': 'Максимум', 'distinct': 'Уникальных',
+             'median': 'Медиана'}
 
 def agg_label(a):
     return f"{AGG_LABEL[a['fn']]}: {a['col']}"
@@ -204,38 +205,391 @@ def _norm_key(s):
 
 
 _CC_TOKEN_RX = re.compile(r'\[([^\[\]]+)\]')
-_CC_SAFE_RX = re.compile(r'^[\s0-9+\-*/().,<>=!&|c_]*$')
+_STR_RX = re.compile(r'"[^"]*"|\'[^\']*\'')
+_TOK_RX = re.compile(r'(?<!\w)[A-Za-zА-Яа-яЁё_]\w*')
+_EQ_RX = re.compile(r'(?<![<>!=])=(?!=)')
+
+
+def _f_idx(*xs):
+    for x in xs:
+        if isinstance(x, pd.Series):
+            return x.index
+    return None
+
+
+def _f_wrap(r, idx):
+    if isinstance(r, np.ndarray) and idx is not None and len(r) == len(idx):
+        return pd.Series(r, index=idx)
+    return r
+
+
+def _S(x):
+    """К строке/строковой серии, пустые -> ''."""
+    if isinstance(x, pd.Series):
+        return x.map(lambda v: '' if v is None or v is pd.NaT or
+                     (isinstance(v, float) and np.isnan(v)) else str(v))
+    return '' if x is None or (isinstance(x, float) and np.isnan(x)) else str(x)
+
+
+def _pair(a, b):
+    """Выравнивает два аргумента до серий с общим индексом (или оба скаляры)."""
+    idx = _f_idx(a, b)
+    if idx is None:
+        return a, b, None
+    A = a if isinstance(a, pd.Series) else pd.Series([a] * len(idx), index=idx)
+    B = b if isinstance(b, pd.Series) else pd.Series([b] * len(idx), index=idx)
+    return A, B, idx
+
+
+# ── логика ──
+def _f_if(c, a, b):
+    return _f_wrap(np.where(c, a, b), _f_idx(c, a, b))
+
+def _f_and(*xs):
+    r = xs[0]
+    for x in xs[1:]:
+        r = np.logical_and(r, x)
+    return _f_wrap(np.asarray(r), _f_idx(*xs)) if isinstance(r, np.ndarray) else r
+
+def _f_or(*xs):
+    r = xs[0]
+    for x in xs[1:]:
+        r = np.logical_or(r, x)
+    return _f_wrap(np.asarray(r), _f_idx(*xs)) if isinstance(r, np.ndarray) else r
+
+def _f_not(x):
+    r = np.logical_not(x)
+    return _f_wrap(np.asarray(r), _f_idx(x)) if isinstance(r, np.ndarray) else r
+
+def _f_isna(x):
+    return x.isna() if isinstance(x, pd.Series) else pd.isna(x)
+
+def _f_notna(x):
+    return x.notna() if isinstance(x, pd.Series) else not pd.isna(x)
+
+def _f_ifempty(x, alt):
+    return _f_wrap(np.where(_f_isna(x), alt, x), _f_idx(x, alt))
+
+def _f_switch(x, *rest):
+    default = rest[-1] if len(rest) % 2 == 1 else np.nan
+    pairs = rest[:len(rest) - 1] if len(rest) % 2 == 1 else rest
+    conds = [x == pairs[i] for i in range(0, len(pairs), 2)]
+    vals = [pairs[i + 1] for i in range(0, len(pairs), 2)]
+    return _f_wrap(np.select(conds, vals, default=default), _f_idx(x))
+
+
+# ── даты ──
+def _f_today():
+    return pd.Timestamp.today().normalize()
+
+def _f_date(y, m, d):
+    return pd.Timestamp(int(y), int(m), int(d))
+
+def _f_datev(x):
+    if isinstance(x, pd.Series):
+        return pd.to_datetime(x.map(parse_date), errors='coerce')
+    return parse_date(x)
+
+def _f_days(a, b):
+    d = a - b
+    if isinstance(d, pd.Series):
+        return d.dt.days
+    return d.days if hasattr(d, 'days') else np.nan
+
+def _f_workdays(a, b):
+    def one(x, y):
+        if pd.isna(x) or pd.isna(y):
+            return np.nan
+        return float(np.busday_count(np.datetime64(pd.Timestamp(x).date()),
+                                     np.datetime64(pd.Timestamp(y).date())))
+    A, B, idx = _pair(a, b)
+    if idx is None:
+        return one(A, B)
+    return pd.Series([one(x, y) for x, y in zip(A, B)], index=idx)
+
+def _f_edate(x, n):
+    return x + pd.DateOffset(months=int(n))
+
+def _f_eom(x):
+    r = x + pd.offsets.MonthEnd(0)
+    return r.dt.normalize() if isinstance(r, pd.Series) else r.normalize()
+
+def _f_bom(x):
+    if isinstance(x, pd.Series):
+        return x.dt.to_period('M').dt.start_time
+    return pd.Timestamp(x.year, x.month, 1)
+
+def _part(x, attr):
+    return getattr(x.dt, attr) if isinstance(x, pd.Series) else getattr(x, attr)
+
+def _f_year(x):
+    return _part(x, 'year')
+
+def _f_month(x):
+    return _part(x, 'month')
+
+def _f_dayn(x):
+    return _part(x, 'day')
+
+def _f_quarter(x):
+    return _part(x, 'quarter')
+
+def _f_weekday(x):
+    return (x.dt.dayofweek + 1) if isinstance(x, pd.Series) else (x.dayofweek + 1)
+
+def _f_weeknum(x):
+    if isinstance(x, pd.Series):
+        return x.dt.isocalendar().week.astype('float')
+    return float(x.isocalendar()[1])
+
+
+# ── числа ──
+def _f_round(x, n=0):
+    return _f_wrap(np.round(np.asarray(x, dtype='float') if isinstance(x, pd.Series) else x, int(n)), _f_idx(x))
+
+def _f_ceil(x, n=0):
+    m = 10 ** int(n)
+    return _f_wrap(np.ceil(np.multiply(x, m)) / m, _f_idx(x))
+
+def _f_floor(x, n=0):
+    m = 10 ** int(n)
+    return _f_wrap(np.floor(np.multiply(x, m)) / m, _f_idx(x))
+
+def _f_int(x):
+    return _f_wrap(np.floor(x), _f_idx(x))
+
+def _f_mod(a, b):
+    return _f_wrap(np.mod(a, b), _f_idx(a, b))
+
+def _f_abs(x):
+    return _f_wrap(np.abs(x), _f_idx(x))
+
+def _f_sign(x):
+    return _f_wrap(np.sign(x), _f_idx(x))
+
+def _f_sqrt(x):
+    return _f_wrap(np.sqrt(x), _f_idx(x))
+
+def _f_pow(a, b):
+    return _f_wrap(np.power(a, b), _f_idx(a, b))
+
+def _f_min(a, b):
+    return _f_wrap(np.minimum(a, b), _f_idx(a, b))
+
+def _f_max(a, b):
+    return _f_wrap(np.maximum(a, b), _f_idx(a, b))
+
+def _f_num(x):
+    if isinstance(x, pd.Series):
+        return pd.to_numeric(x.map(parse_number), errors='coerce')
+    return parse_number(x)
+
+
+# ── текст ──
+def _f_concat(*xs):
+    idx = _f_idx(*xs)
+    if idx is None:
+        return ''.join(_S(x) for x in xs)
+    r = pd.Series([''] * len(idx), index=idx)
+    for x in xs:
+        r = r + _S(x)
+    return r
+
+def _f_len(x):
+    s = _S(x)
+    return s.str.len() if isinstance(s, pd.Series) else len(s)
+
+def _f_left(x, n):
+    n = max(0, int(n))
+    s = _S(x)
+    return s.str[:n] if isinstance(s, pd.Series) else s[:n]
+
+def _f_right(x, n):
+    n = max(0, int(n))
+    s = _S(x)
+    if n == 0:
+        return s.str[:0] if isinstance(s, pd.Series) else ''
+    return s.str[-n:] if isinstance(s, pd.Series) else s[-n:]
+
+def _f_mid(x, start, n):
+    a = max(0, int(start) - 1)
+    b = a + max(0, int(n))
+    s = _S(x)
+    return s.str.slice(a, b) if isinstance(s, pd.Series) else s[a:b]
+
+def _f_trim(x):
+    s = _S(x)
+    return s.str.strip() if isinstance(s, pd.Series) else s.strip()
+
+def _f_upper(x):
+    s = _S(x)
+    return s.str.upper() if isinstance(s, pd.Series) else s.upper()
+
+def _f_lower(x):
+    s = _S(x)
+    return s.str.lower() if isinstance(s, pd.Series) else s.lower()
+
+def _f_substitute(x, a, b):
+    s = _S(x)
+    return s.str.replace(str(a), str(b), regex=False) if isinstance(s, pd.Series) else s.replace(str(a), str(b))
+
+def _f_find(what, where):
+    s = _S(where)
+    if isinstance(s, pd.Series):
+        return s.str.find(str(what)) + 1
+    return s.find(str(what)) + 1
+
+def _f_contains(x, sub):
+    s = _S(x)
+    q = str(sub).lower()
+    return s.str.lower().str.contains(q, regex=False) if isinstance(s, pd.Series) else (q in s.lower())
+
+def _f_starts(x, sub):
+    s = _S(x)
+    q = str(sub).lower()
+    return s.str.lower().str.startswith(q) if isinstance(s, pd.Series) else s.lower().startswith(q)
+
+def _f_ends(x, sub):
+    s = _S(x)
+    q = str(sub).lower()
+    return s.str.lower().str.endswith(q) if isinstance(s, pd.Series) else s.lower().endswith(q)
+
+_TXT_FMT = [('ГГГГ', '%Y'), ('ГГ', '%y'), ('ММ', '%m'), ('ДД', '%d')]
+
+def _f_text(x, fmt=None):
+    is_dt = (isinstance(x, pd.Series) and pd.api.types.is_datetime64_any_dtype(x)) or isinstance(x, pd.Timestamp)
+    if fmt and is_dt:
+        f = str(fmt)
+        for ru, py in _TXT_FMT:
+            f = f.replace(ru, py)
+        return x.dt.strftime(f) if isinstance(x, pd.Series) else x.strftime(f)
+    return _S(x)
+
+
+# ── итоги и оконные (по всему источнику до группировки) ──
+def _f_total(x):
+    return x.sum() if isinstance(x, pd.Series) else x
+
+def _f_avg_all(x):
+    return x.mean() if isinstance(x, pd.Series) else x
+
+def _f_share(x):
+    t = x.sum()
+    return x / t if t else x * np.nan
+
+def _f_cumsum(x):
+    return x.cumsum()
+
+def _f_rank(x):
+    return x.rank(ascending=False, method='min')
+
+def _f_sumby(x, g):
+    return x.groupby(g).transform('sum')
+
+def _f_avgby(x, g):
+    return x.groupby(g).transform('mean')
+
+def _f_cntby(x, g):
+    return x.groupby(g).transform('count')
+
+def _f_minby(x, g):
+    return x.groupby(g).transform('min')
+
+def _f_maxby(x, g):
+    return x.groupby(g).transform('max')
+
+def _f_shareby(x, g):
+    t = x.groupby(g).transform('sum')
+    return x / t.where(t != 0)
+
+
+# (имя, алиас, реализация) — при подстановке сортируются по длине имени
+FORMULA_FUNCS = [
+    ('ЕСЛИПУСТО', '_ifempty', _f_ifempty), ('ПЕРЕКЛЮЧ', '_switch', _f_switch),
+    ('НЕПУСТО', '_notna', _f_notna), ('ПУСТО', '_isna', _f_isna),
+    ('ЕСЛИ', '_if', _f_if), ('ИЛИ', '_or', _f_or), ('НЕ', '_not', _f_not), ('И', '_and', _f_and),
+    ('СЕГОДНЯ', '_today', _f_today), ('ДАТАЗНАЧ', '_datev', _f_datev), ('ДАТАМЕС', '_edate', _f_edate),
+    ('ДАТА', '_date', _f_date), ('РАБДНИ', '_workdays', _f_workdays), ('ДНЕЙ', '_days', _f_days),
+    ('КОНМЕСЯЦА', '_eom', _f_eom), ('НАЧМЕСЯЦА', '_bom', _f_bom),
+    ('ГОД', '_year', _f_year), ('МЕСЯЦ', '_month', _f_month), ('ДЕНЬНЕД', '_weekday', _f_weekday),
+    ('ДЕНЬ', '_dayn', _f_dayn), ('КВАРТАЛ', '_quarter', _f_quarter), ('НОМНЕДЕЛИ', '_weeknum', _f_weeknum),
+    ('ОКРУГЛВВЕРХ', '_ceil', _f_ceil), ('ОКРУГЛВНИЗ', '_floor', _f_floor), ('ОКРУГЛ', '_round', _f_round),
+    ('ЦЕЛОЕ', '_int', _f_int), ('ОСТАТ', '_mod', _f_mod), ('АБС', '_abs', _f_abs),
+    ('ЗНАК', '_sign', _f_sign), ('КОРЕНЬ', '_sqrt', _f_sqrt), ('СТЕПЕНЬ', '_pow', _f_pow),
+    ('МИН', '_fmin', _f_min), ('МАКС', '_fmax', _f_max), ('ЧИСЛО', '_num', _f_num),
+    ('СЦЕПИТЬ', '_concat', _f_concat), ('ДЛСТР', '_len', _f_len),
+    ('ЛЕВСИМВ', '_left', _f_left), ('ПРАВСИМВ', '_right', _f_right), ('ПСТР', '_mid', _f_mid),
+    ('СЖПРОБЕЛЫ', '_trim', _f_trim), ('ПРОПИСН', '_upper', _f_upper), ('СТРОЧН', '_lower', _f_lower),
+    ('ПОДСТАВИТЬ', '_subst', _f_substitute), ('НАЙТИ', '_find', _f_find),
+    ('СОДЕРЖИТ', '_contains', _f_contains), ('НАЧИНАЕТСЯ', '_starts', _f_starts),
+    ('ЗАКАНЧИВАЕТСЯ', '_ends', _f_ends), ('ТЕКСТ', '_text', _f_text),
+    ('ИТОГ', '_total', _f_total), ('СРЗНАЧВСЕГО', '_avg_all', _f_avg_all),
+    ('ДОЛЯ', '_share', _f_share), ('НАРАСТИТОГ', '_cumsum', _f_cumsum), ('РАНГ', '_rank', _f_rank),
+    ('СУММАПО', '_sumby', _f_sumby), ('СРЗНАЧПО', '_avgby', _f_avgby), ('КОЛПО', '_cntby', _f_cntby),
+    ('МИНПО', '_minby', _f_minby), ('МАКСПО', '_maxby', _f_maxby), ('ДОЛЯПО', '_shareby', _f_shareby),
+]
+_FN_IMPL = {al: fn for _, al, fn in FORMULA_FUNCS}
+
+
+def eval_formula(df, expr):
+    """Формула в стиле Excel (рус.): [Колонка], ~60 функций, «;» между аргументами,
+    десятичная запятая, строки в кавычках, сравнения = <> > >= < <=.
+    Возвращает (Series|скаляр, None) или (None, 'текст ошибки')."""
+    work = expr
+    local = {}
+    def _take_str(m):
+        k = f's{len(local)}'
+        local[k] = m.group(0)[1:-1]
+        return k
+    work = _STR_RX.sub(_take_str, work)
+    names = _CC_TOKEN_RX.findall(work)
+    missing = [n for n in names if n not in df.columns]
+    if missing:
+        return None, 'нет колонок: ' + ', '.join(missing)
+    for i, n in enumerate(dict.fromkeys(names)):
+        local[f'c{i}'] = df[n]
+        work = work.replace(f'[{n}]', f'c{i}')
+    for ru, al, _ in sorted(FORMULA_FUNCS, key=lambda t: -len(t[0])):
+        work = re.sub(rf'(?i)(?<![\wА-Яа-яЁё]){ru}\s*\(', al + '(', work)
+    work = work.replace(',', '.').replace(';', ',').replace('<>', '!=')
+    work = _EQ_RX.sub('==', work)
+    allowed = set(local) | set(_FN_IMPL)
+    bad = sorted(set(_TOK_RX.findall(work)) - allowed)
+    if bad:
+        return None, ('неизвестные имена: ' + ', '.join(bad) +
+                      ' — колонки берите в [квадратных скобках], список функций — в конструкторе ƒx')
+    env = dict(local)
+    env.update(_FN_IMPL)
+    try:
+        res = eval(compile(work, '<формула>', 'eval'), {'__builtins__': {}}, env)
+    except Exception as e:
+        return None, f'ошибка вычисления — {e}'
+    return res, None
+
+
+def formula_used_cols(df, expr):
+    """Колонки, на которые ссылается формула (для предпросмотра)."""
+    clean = _STR_RX.sub('', expr or '')
+    return [n for n in dict.fromkeys(_CC_TOKEN_RX.findall(clean)) if n in df.columns]
 
 
 def apply_computed(df, types, computed, warnings):
-    """Вычисляемые колонки. Синтаксис: [Имя колонки] * 2, ([Дата 1] - [Дата 2]) -> дни."""
+    """Вычисляемые колонки: [Колонка], функции Excel (рус.), «;» между аргументами."""
     for cc in computed or []:
         name = (cc.get('name') or '').strip()
         expr = (cc.get('expr') or '').strip()
         if not name or not expr:
             continue
-        names = _CC_TOKEN_RX.findall(expr)
-        missing = [n for n in names if n not in df.columns]
-        if missing:
-            warnings.append(f'«{name}»: нет колонок {", ".join(missing)}')
-            continue
-        local, work = {}, expr
-        for i, n in enumerate(dict.fromkeys(names)):
-            alias = f'c{i}'
-            local[alias] = df[n]
-            work = work.replace(f'[{n}]', alias)
-        if not _CC_SAFE_RX.match(work):
-            warnings.append(f'«{name}»: в выражении допустимы только [колонки], числа и + - * / ( ) сравнения')
-            continue
-        try:
-            res = pd.eval(work.replace(',', '.'), local_dict=local, engine='python')
-        except Exception as e:
-            warnings.append(f'«{name}»: ошибка выражения — {e}')
+        res, err = eval_formula(df, expr)
+        if err:
+            warnings.append(f'«{name}»: {err}')
             continue
         if not isinstance(res, pd.Series):
             res = pd.Series([res] * len(df), index=df.index)
         if pd.api.types.is_timedelta64_dtype(res):
             res = res.dt.days.astype('float')  # разность дат -> дни
+        if pd.api.types.is_bool_dtype(res):
+            res = res.astype(int)              # логика -> 1/0
         df[name] = res
         if pd.api.types.is_datetime64_any_dtype(res):
             types[name] = 'date'
@@ -244,6 +598,35 @@ def apply_computed(df, types, computed, warnings):
         else:
             types[name] = 'text'
     return df, types
+
+
+def preview_formula(df, types, computed_before, name, expr):
+    """Живая проверка формулы для конструктора: тип + первые значения на образце."""
+    sample = df.head(200).copy()
+    w = []
+    sample, st = apply_computed(sample, dict(types), computed_before, w)
+    res, err = eval_formula(sample, expr)
+    if err:
+        return {'err': err}
+    if not isinstance(res, pd.Series):
+        res = pd.Series([res] * len(sample), index=sample.index)
+    if pd.api.types.is_timedelta64_dtype(res):
+        res = res.dt.days.astype('float')
+    if pd.api.types.is_bool_dtype(res):
+        res = res.astype(int)
+    if pd.api.types.is_datetime64_any_dtype(res):
+        t = 'date'
+    elif pd.api.types.is_numeric_dtype(res):
+        t = 'number'
+    else:
+        t = 'text'
+    used = formula_used_cols(sample, expr)[:4]
+    n = min(5, len(sample))
+    rows = []
+    for i in range(n):
+        rows.append([cell_out(sample[c].iloc[i]) for c in used] + [cell_out(res.iloc[i])])
+    vals = [cell_out(v) for v in res.head(5)]
+    return {'ok': True, 'type': t, 'sample': vals, 'cols': used, 'rows': rows}
 
 
 def assemble(store, source, computed=None):
@@ -302,6 +685,82 @@ def assemble(store, source, computed=None):
                  f'по «{lk}»')
         if how == 'left' and ren:
             warnings.append(f'Связка: найдено соответствие для {matched} из {len(df)} строк')
+    elif mode == 'model':
+        base = source.get('base')
+        if (not base or base not in store.files) and source.get('baseName'):
+            base = store.find_by_name(source['baseName'])
+        if not base or base not in store.files:
+            raise ValueError('Базовая таблица модели не найдена — загрузите файлы')
+
+        def _fid(l, key, nkey):
+            fid = l.get(key)
+            if not fid or fid not in store.files:
+                fid = store.find_by_name(l.get(nkey) or '')
+            return fid
+
+        pending = []
+        for l in (source.get('links') or []):
+            lf, rf = _fid(l, 'left', 'leftName'), _fid(l, 'right', 'rightName')
+            if not lf or not rf:
+                raise ValueError('Связка ссылается на файл, который не загружен: '
+                                 + str(l.get('leftName') or l.get('rightName') or '?'))
+            pending.append({'lf': lf, 'rf': rf, 'lk': l.get('left_on'), 'rk': l.get('right_on'),
+                            'how': 'inner' if l.get('how') == 'inner' else 'left'})
+        bdf, bcols, btypes = store.table(base)
+        df = bdf.copy()
+        types = dict(btypes)
+        colmap = {(base, c): c for c in bcols}
+        attached = {base}
+        nlinks = len(pending)
+        while pending:
+            progressed = False
+            for l in pending[:]:
+                if l['rf'] in attached and l['lf'] not in attached:
+                    # связь протянута «наоборот» — разворачиваем
+                    l['lf'], l['rf'], l['lk'], l['rk'] = l['rf'], l['lf'], l['rk'], l['lk']
+                if l['lf'] not in attached:
+                    continue
+                if l['rf'] in attached:
+                    pending.remove(l)
+                    warnings.append('Лишняя связка пропущена: обе таблицы уже в модели')
+                    progressed = True
+                    continue
+                lcol = colmap.get((l['lf'], l['lk']))
+                if not lcol or lcol not in df.columns:
+                    raise ValueError(f'Ключ «{l["lk"]}» не найден в модели')
+                rdf, rcols, rtypes = store.table(l['rf'])
+                if l['rk'] not in rcols:
+                    raise ValueError(f'Ключ «{l["rk"]}» не найден в «{store.files[l["rf"]]["name"]}»')
+                short = os.path.splitext(store.files[l['rf']]['name'])[0]
+                R = rdf.copy()
+                R['__k'] = _norm_key(R[l['rk']])
+                R = R.drop(columns=[l['rk']]).drop_duplicates(subset='__k', keep='first')
+                ren = {}
+                for c in R.columns:
+                    if c == '__k':
+                        continue
+                    nc = c if c not in df.columns else f'{c} · {short}'
+                    k = 2
+                    while nc in df.columns:
+                        nc = f'{c} · {short} ({k})'
+                        k += 1
+                    ren[c] = nc
+                R = R.rename(columns=ren)
+                df = df.assign(__k=_norm_key(df[lcol])).merge(R, on='__k', how=l['how']).drop(columns='__k')
+                for c, nc in ren.items():
+                    colmap[(l['rf'], c)] = nc
+                    types[nc] = rtypes[c]
+                colmap[(l['rf'], l['rk'])] = lcol  # ключ справочника «слился» с левым
+                if l['how'] == 'left' and ren:
+                    first = list(ren.values())[0]
+                    warnings.append(f'{short}: найдено {int(df[first].notna().sum())} из {len(df)}')
+                attached.add(l['rf'])
+                pending.remove(l)
+                progressed = True
+            if not progressed:
+                raise ValueError('Связки не образуют цепочку от базовой таблицы — '
+                                 'соедините каждую таблицу с базовой напрямую или через другие')
+        label = f'Модель: {store.files[base]["name"]} + связок: {nlinks}'
     else:
         fid = source.get('file_id')
         if not fid and source.get('fileName'):
@@ -318,9 +777,11 @@ def assemble(store, source, computed=None):
 
 # ── Фильтры ───────────────────────────────────────────────────────────────
 def apply_filters(df, types, filters):
+    today = pd.Timestamp.today().normalize()
     mask = pd.Series(True, index=df.index)
     for f in filters or []:
-        col, op, val = f.get('col'), f.get('op'), f.get('val', '')
+        col, op = f.get('col'), f.get('op')
+        val, val2 = f.get('val', ''), f.get('val2', '')
         if not col or col not in df.columns or not op:
             continue
         s = df[col]
@@ -335,38 +796,77 @@ def apply_filters(df, types, filters):
             mask &= ~empty
             continue
         t = types.get(col, 'text')
+        cmp = None
         if t == 'number':
-            b = parse_number(val)
-            if np.isnan(b):
+            a = parse_number(val)
+            if op == 'between':
+                b = parse_number(val2)
+                cmp = (s >= a) & (s <= b) if not (np.isnan(a) or np.isnan(b)) else (mask & False)
+            elif not np.isnan(a):
+                cmp = {'eq': s == a, 'neq': s != a, 'gt': s > a, 'gte': s >= a,
+                       'lt': s < a, 'lte': s <= a}.get(op)
+            else:
                 mask &= False
                 continue
-            cmp = {'eq': s == b, 'neq': s != b, 'gt': s > b, 'gte': s >= b,
-                   'lt': s < b, 'lte': s <= b}.get(op)
         elif t == 'date':
-            b = parse_date(val)
-            if pd.isna(b):
-                mask &= False
-                continue
             d = s.dt.normalize()
-            b = b.normalize()
-            cmp = {'on': d == b, 'after': d >= b, 'before': d <= b}.get(op)
+            if op == 'last_days':
+                n = parse_number(val)
+                if np.isnan(n):
+                    mask &= False
+                    continue
+                cmp = (d >= today - pd.Timedelta(days=max(0, int(n) - 1))) & (d <= today)
+            elif op == 'this_month':
+                cmp = (d.dt.year == today.year) & (d.dt.month == today.month)
+            elif op == 'last_month':
+                pm = (today.replace(day=1) - pd.Timedelta(days=1))
+                cmp = (d.dt.year == pm.year) & (d.dt.month == pm.month)
+            elif op == 'this_year':
+                cmp = d.dt.year == today.year
+            elif op == 'between':
+                a, b = parse_date(val), parse_date(val2)
+                cmp = (d >= a.normalize()) & (d <= b.normalize()) if not (pd.isna(a) or pd.isna(b)) else (mask & False)
+            else:
+                a = parse_date(val)
+                if pd.isna(a):
+                    mask &= False
+                    continue
+                a = a.normalize()
+                cmp = {'on': d == a, 'after': d >= a, 'before': d <= a}.get(op)
         else:
             sv = s.fillna('').astype(str).str.lower()
             q = str(val or '').lower()
-            cmp = {'contains': sv.str.contains(re.escape(q), na=False),
-                   'ncontains': ~sv.str.contains(re.escape(q), na=False),
-                   'eq': sv == q, 'neq': sv != q}.get(op)
+            if op == 'in_list':
+                items = {x.strip().lower() for x in str(val or '').split(';') if x.strip()}
+                cmp = sv.isin(items) if items else (mask & False)
+            else:
+                cmp = {'contains': sv.str.contains(re.escape(q), na=False),
+                       'ncontains': ~sv.str.contains(re.escape(q), na=False),
+                       'eq': sv == q, 'neq': sv != q,
+                       'starts': sv.str.startswith(q)}.get(op)
         if cmp is None:
             continue
         mask &= cmp.fillna(False) & ~empty
     return df[mask]
 
 
+def distinct_values(df, col, cap=200):
+    """Частые значения колонки для подсказок в фильтрах."""
+    if col not in df.columns:
+        return []
+    s = df[col].dropna()
+    if pd.api.types.is_datetime64_any_dtype(s):
+        s = s.dt.strftime('%d.%m.%Y')
+    vc = s.astype(str).str.strip()
+    vc = vc[vc != ''].value_counts().head(cap)
+    return sorted(vc.index.tolist(), key=str.lower)
+
+
 # ── Отчёт ─────────────────────────────────────────────────────────────────
 def _agg_fn(fn):
     return {'count': 'count', 'distinct': pd.Series.nunique,
             'sum': lambda s: s.sum(min_count=1), 'avg': 'mean',
-            'min': 'min', 'max': 'max'}[fn]
+            'min': 'min', 'max': 'max', 'median': 'median'}[fn]
 
 
 def _pivot_report(df, fdf, types, cfg, groups, aggs, pcol):
@@ -413,6 +913,8 @@ def _one_agg(obj, col, fn, ctype):
         return obj[col].count()
     if fn == 'distinct':
         return obj[col].nunique()
+    if fn == 'median':
+        return obj[col].median() if ctype == 'number' else np.nan
     if fn in ('sum', 'avg') and ctype != 'number':
         return obj[col].apply(lambda s: np.nan) if hasattr(obj, 'groups') else np.nan
     if fn == 'sum':

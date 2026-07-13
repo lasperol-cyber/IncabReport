@@ -135,9 +135,10 @@ CONFIG_SCHEMA = '''{
   "repName":   "<короткое название отчёта>"
 }'''
 
-OPS_HELP = ('текст: contains, ncontains, eq, neq, empty, nempty; '
-            'число: eq, neq, gt, gte, lt, lte, empty, nempty; '
-            'дата: on, after, before, empty, nempty (значение в формате ГГГГ-ММ-ДД)')
+OPS_HELP = ('текст: contains, ncontains, eq, neq, starts, in_list (значения через ;), empty, nempty; '
+            'число: eq, neq, gt, gte, lt, lte, between (val и val2), empty, nempty; '
+            'дата: on, after, before, between (val и val2 в формате ГГГГ-ММ-ДД), '
+            'last_days (val=N), this_month, last_month, this_year, empty, nempty')
 
 
 def config_messages(user_text, cols_types, today):
