@@ -16,7 +16,7 @@ import exporter as X
 import ai as AI
 
 APP_NAME = 'Инкаб · Студия отчётов'
-APP_VERSION = '2.1.0'
+APP_VERSION = '2.5.0'
 
 # Портативная схема: данные лежат рядом с exe (или с app.py при разработке)
 if getattr(sys, 'frozen', False):
@@ -180,14 +180,14 @@ class Api:
         return p
 
     @guard
-    def export_excel(self, name):
+    def export_excel(self, name, style=None):
         if not self.last:
             return {'error': 'Сначала постройте отчёт'}
         path = self._save_dialog(_safe_name(name) + '.xlsx', ('Excel (*.xlsx)',))
         if not path:
             return {'cancelled': True}
         X.write_report(path, name or 'Отчёт', self.last['rep'], self.last['cfg'],
-                       self.last['label'], self.last['warnings'])
+                       self.last['label'], self.last['warnings'], style=style)
         return {'path': path}
 
     @guard
@@ -277,7 +277,7 @@ class Api:
             src = t.get('source') or {}
             if src.get('mode') not in (None, 'single'):
                 log.append({'tpl': t['name'], 'status': 'пропущен',
-                            'note': 'объединение/связка — соберите на шаге 02'})
+                            'note': 'объединение/связка/модель — соберите на шаге 02'})
                 continue
             path = E.batch_match(folder, t)
             if not path:
@@ -295,7 +295,8 @@ class Api:
                     tmp, {'mode': 'single', 'file_id': fid}, t.get('computed'))
                 rep = E.compute_report(df, types, t)
                 out_path = os.path.join(out_dir, f'{_safe_name(t["name"])} {stamp}.xlsx')
-                X.write_report(out_path, t['name'], rep, t, label, warns)
+                X.write_report(out_path, t['name'], rep, t, label, warns,
+                               style=t.get('style'))
                 log.append({'tpl': t['name'], 'status': 'готов',
                             'note': f'{os.path.basename(path)} → {rep["filtered_count"]} строк',
                             'path': out_path})
@@ -303,7 +304,33 @@ class Api:
                 log.append({'tpl': t['name'], 'status': 'ошибка', 'note': str(e)})
         return {'log': log, 'out_dir': out_dir, 'folder': folder}
 
+    @guard
+    def distinct_values(self, source, computed, col):
+        """Частые значения колонки — подсказки в фильтрах."""
+        df, _, _, _ = E.assemble(self.store, source, computed)
+        uniq = int(df[col].nunique()) if col in df.columns else 0
+        return {'values': E.distinct_values(df, col), 'unique': uniq}
+
+    @guard
+    def validate_formula(self, source, computed_before, name, expr):
+        """Живая проверка формулы: тип результата и первые значения на образце."""
+        df, types, _, _ = E.assemble(self.store, source, None)
+        return E.preview_formula(df, types, computed_before or [], name, expr)
+
     # ── ИИ ────────────────────────────────────────────────────────────────
+    @guard
+    def ai_formula(self, text, source, computed_before):
+        """ИИ пишет формулу по описанию словами — только известные колонки и функции."""
+        df, types, _, _ = E.assemble(self.store, source, computed_before)
+        cols_types = [(c, types.get(c, 'text')) for c in df.columns]
+        raw = self._ai_client().chat(AI.formula_messages(text, cols_types), temperature=0.1)
+        s = raw.strip()
+        s = re.sub(r'^```[a-zA-Z]*\s*|\s*```$', '', s).strip()
+        s = s.splitlines()[0].strip().strip('`').strip()
+        if s.lower().startswith('формула:'):
+            s = s.split(':', 1)[1].strip()
+        return {'formula': s}
+
     @guard
     def ai_suggest(self, text, source, computed):
         df, types, label, _ = E.assemble(self.store, source, computed)
