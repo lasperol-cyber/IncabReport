@@ -16,7 +16,7 @@ import exporter as X
 import ai as AI
 
 APP_NAME = 'Инкаб · Студия отчётов'
-APP_VERSION = '2.1.0'
+APP_VERSION = '2.7.0'
 
 # Портативная схема: данные лежат рядом с exe (или с app.py при разработке)
 if getattr(sys, 'frozen', False):
@@ -65,12 +65,11 @@ class Api:
             if os.path.isfile(SETTINGS_PATH):
                 with open(SETTINGS_PATH, encoding='utf-8') as f:
                     saved = json.load(f)
-                for k in ('ai', 'batch_folder'):
-                    if k in saved:
-                        if isinstance(saved[k], dict):
-                            s[k].update(saved[k])
-                        else:
-                            s[k] = saved[k]
+                for k, v in saved.items():
+                    if k in s and isinstance(s[k], dict) and isinstance(v, dict):
+                        s[k].update(v)
+                    else:
+                        s[k] = v
         except Exception:
             pass
         return s
@@ -180,14 +179,14 @@ class Api:
         return p
 
     @guard
-    def export_excel(self, name):
+    def export_excel(self, name, style=None):
         if not self.last:
             return {'error': 'Сначала постройте отчёт'}
         path = self._save_dialog(_safe_name(name) + '.xlsx', ('Excel (*.xlsx)',))
         if not path:
             return {'cancelled': True}
         X.write_report(path, name or 'Отчёт', self.last['rep'], self.last['cfg'],
-                       self.last['label'], self.last['warnings'])
+                       self.last['label'], self.last['warnings'], style=style)
         return {'path': path}
 
     @guard
@@ -277,7 +276,7 @@ class Api:
             src = t.get('source') or {}
             if src.get('mode') not in (None, 'single'):
                 log.append({'tpl': t['name'], 'status': 'пропущен',
-                            'note': 'объединение/связка — соберите на шаге 02'})
+                            'note': 'объединение/связка/модель — соберите на шаге 02'})
                 continue
             path = E.batch_match(folder, t)
             if not path:
@@ -295,7 +294,8 @@ class Api:
                     tmp, {'mode': 'single', 'file_id': fid}, t.get('computed'))
                 rep = E.compute_report(df, types, t)
                 out_path = os.path.join(out_dir, f'{_safe_name(t["name"])} {stamp}.xlsx')
-                X.write_report(out_path, t['name'], rep, t, label, warns)
+                X.write_report(out_path, t['name'], rep, t, label, warns,
+                               style=t.get('style'))
                 log.append({'tpl': t['name'], 'status': 'готов',
                             'note': f'{os.path.basename(path)} → {rep["filtered_count"]} строк',
                             'path': out_path})
@@ -303,15 +303,68 @@ class Api:
                 log.append({'tpl': t['name'], 'status': 'ошибка', 'note': str(e)})
         return {'log': log, 'out_dir': out_dir, 'folder': folder}
 
+    @guard
+    def drill(self, cfg, group_vals):
+        """Детальные строки за выбранной ячейкой свода (drill-through)."""
+        df, types, label, _ = E.assemble(self.store, cfg.get('source'), cfg.get('computed'))
+        out, total = E.drill_rows(df, types, cfg, group_vals)
+        return {'cols': [{'name': c, 'type': types.get(c, 'text')} for c in out.columns],
+                'rows': E.df_records(out), 'total': total, 'label': label}
+
+    @guard
+    def distinct_values(self, source, computed, col):
+        """Частые значения колонки — подсказки в фильтрах."""
+        df, _, _, _ = E.assemble(self.store, source, computed)
+        uniq = int(df[col].nunique()) if col in df.columns else 0
+        return {'values': E.distinct_values(df, col), 'unique': uniq}
+
+    @guard
+    def validate_formula(self, source, computed_before, name, expr):
+        """Живая проверка формулы: тип результата и первые значения на образце."""
+        df, types, _, _ = E.assemble(self.store, source, None)
+        return E.preview_formula(df, types, computed_before or [], name, expr)
+
+    @guard
+    def compare_files(self, fid_a, fid_b, key):
+        """Сравнение прошлой и новой выгрузки по ключу."""
+        return E.compare_files(self.store, fid_a, fid_b, key)
+
+    @guard
+    def ai_insights(self, diff):
+        """Короткие выводы ИИ по результату сравнения выгрузок."""
+        lines = [f"Сравнение «{diff.get('a')}» (было) и «{diff.get('b')}» (стало) по ключу «{diff.get('key')}».",
+                 f"Строк было {diff.get('rows_a')}, стало {diff.get('rows_b')}, общих {diff.get('common')}.",
+                 f"Новых ключей: {diff.get('added', {}).get('n')} (например: {', '.join(map(str, diff.get('added', {}).get('sample', [])[:5]))}).",
+                 f"Исчезнувших: {diff.get('removed', {}).get('n')} (например: {', '.join(map(str, diff.get('removed', {}).get('sample', [])[:5]))})."]
+        for c in diff.get('changed', [])[:10]:
+            ex = '; '.join(f"{s['key']}: {s['old']} -> {s['new']}" for s in c.get('sample', [])[:3])
+            lines.append(f"Колонка «{c['col']}»: изменений {c['n']}. Примеры: {ex}")
+        gloss = self.settings.get('glossary', '')
+        sys_msg = ('Ты — аналитик производственных данных завода «Инкаб». '
+                   'По фактам сравнения двух выгрузок дай 3–6 коротких деловых выводов по-русски: '
+                   'что важно заметить, где риски, что проверить. Только по переданным фактам, без выдумок.'
+                   + ((' Словарь терминов: ' + gloss) if gloss else ''))
+        answer = self._ai_client().chat([{'role': 'system', 'content': sys_msg},
+                                         {'role': 'user', 'content': '\n'.join(lines)}],
+                                        temperature=0.3)
+        return {'answer': answer}
+
     # ── ИИ ────────────────────────────────────────────────────────────────
     @guard
-    def ai_suggest(self, text, source, computed):
-        df, types, label, _ = E.assemble(self.store, source, computed)
+    def ai_formula(self, text, source, computed_before):
+        """ИИ пишет формулу по описанию словами — только известные колонки и функции."""
+        df, types, _, _ = E.assemble(self.store, source, computed_before)
         cols_types = [(c, types.get(c, 'text')) for c in df.columns]
-        msgs = AI.config_messages(text, cols_types, dt.date.today().strftime('%d.%m.%Y'))
-        raw = self._ai_client().chat(msgs, temperature=0.1)
-        cfg = AI.extract_json(raw)
-        known = {c for c, _ in cols_types}
+        raw = self._ai_client().chat(AI.formula_messages(text, cols_types,
+                                     glossary=self.settings.get('glossary', '')), temperature=0.1)
+        s = raw.strip()
+        s = re.sub(r'^```[a-zA-Z]*\s*|\s*```$', '', s).strip()
+        s = s.splitlines()[0].strip().strip('`').strip()
+        if s.lower().startswith('формула:'):
+            s = s.split(':', 1)[1].strip()
+        return {'formula': s}
+
+    def _validate_ai_cfg(self, cfg, known):
         cfg['groups'] = [g for g in (cfg.get('groups') or []) if g in known][:3]
         cfg['aggs'] = [a for a in (cfg.get('aggs') or [])
                        if isinstance(a, dict) and a.get('col') in known
@@ -321,7 +374,46 @@ class Api:
         cfg['detailCols'] = [c for c in (cfg.get('detailCols') or []) if c in known]
         pv = cfg.get('pivot')
         cfg['pivot'] = pv if isinstance(pv, dict) and pv.get('col') in known else None
-        return {'config': cfg}
+        return cfg
+
+    @guard
+    def ai_suggest(self, text, source, computed, prev_cfg=None):
+        """Профиль данных в промте + самопроверка исполнением: если конфигурация
+        падает или фильтры дают 0 строк — ИИ получает ошибку и исправляет себя."""
+        df, types, label, _ = E.assemble(self.store, source, computed)
+        cols_types = [(c, types.get(c, 'text')) for c in df.columns]
+        known = {c for c, _ in cols_types}
+        prof = E.profile(df, types)
+        gloss = self.settings.get('glossary', '')
+        today = dt.date.today().strftime('%d.%m.%Y')
+
+        def ask(feedback=None):
+            msgs = AI.config_messages(text, cols_types, today, profile_text=prof,
+                                      glossary=gloss, prev_cfg=prev_cfg, feedback=feedback)
+            raw = self._ai_client().chat(msgs, temperature=0.1)
+            return self._validate_ai_cfg(AI.extract_json(raw), known)
+
+        def try_run(cfg):
+            try:
+                rep = E.compute_report(df, types, cfg)
+                if (cfg.get('filters') and rep['filtered_count'] == 0):
+                    return 'фильтры отобрали 0 строк — значения не совпали с данными'
+                return None
+            except Exception as e:
+                return f'ошибка построения: {e}'
+
+        cfg = ask()
+        problem = try_run(cfg)
+        note = None
+        if problem:
+            import json as _json
+            fb = problem + '. Неудачная конфигурация: ' + _json.dumps(cfg, ensure_ascii=False)
+            cfg2 = ask(feedback=fb)
+            if try_run(cfg2) is None:
+                cfg, note = cfg2, 'ИИ исправил конфигурацию со второй попытки (первая: ' + problem + ')'
+            else:
+                note = 'Внимание: ' + problem + ' — проверьте фильтры на шаге 02'
+        return {'config': cfg, 'note': note}
 
     @guard
     def ai_ask(self, question):
@@ -337,7 +429,8 @@ class Api:
         totals_text = '; '.join(f'{k} = {E.cell_out(v) if not isinstance(E.cell_out(v), dict) else E.cell_out(v)["d"]}'
                                 for k, v in totals.items())
         msgs = AI.ask_messages(question, self.last['cfg'].get('repName'),
-                               self.last['label'], csv_text, totals_text)
+                               self.last['label'], csv_text, totals_text,
+                               glossary=self.settings.get('glossary', ''))
         return {'answer': self._ai_client().chat(msgs, temperature=0.3)}
 
 
