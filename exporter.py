@@ -7,8 +7,8 @@ import numpy as np
 import pandas as pd
 import xlsxwriter
 
-INK = '#17191F'
-ACCENT = '#D81F26'
+INK = '#0D4367'
+ACCENT = '#0072A8'
 LINE = '#D9DDE3'
 
 
@@ -22,11 +22,31 @@ def _fmt_len(v, ctype):
     return len(str(v))
 
 
-def write_report(path, title, rep, cfg=None, src_label='', warnings=None):
-    """rep: результат engine.compute_report (out_df, out_types, totals, ...)."""
+STYLE_FMT = {'int': '#,##0', 'dec2': '#,##0.00', 'pct': '0.0%', 'rub': '#,##0.00\u00A0₽'}
+
+
+def write_report(path, title, rep, cfg=None, src_label='', warnings=None, style=None):
+    """rep: результат engine.compute_report. style — оформление из интерфейса:
+    {'order': [имена], 'cols': {имя: {'title','hide','fmt','neg'}}}."""
     df = rep['out_df']
-    types = rep['out_types']
+    types = dict(rep['out_types'])
     cols = list(df.columns)
+    totals = rep.get('totals')
+    st_cols = (style or {}).get('cols') or {}
+    if style:
+        order = [c for c in (style.get('order') or cols) if c in cols]
+        order += [c for c in cols if c not in order]
+        cols = [c for c in order if not st_cols.get(c, {}).get('hide')]
+        df = df[cols]
+        ren = {c: (st_cols.get(c, {}).get('title') or c) for c in cols}
+        df = df.rename(columns=ren)
+        types = {ren[c]: types.get(c, 'text') for c in cols}
+        if totals:
+            totals = {ren[c]: totals[c] for c in cols if c in totals}
+        st_cols = {ren[c]: st_cols.get(c, {}) for c in cols}
+        rep = dict(rep, out_df=df, out_types=types, totals=totals)
+        cols = list(df.columns)
+    types = rep['out_types']
     wb = xlsxwriter.Workbook(path, {'nan_inf_to_errors': True,
                                     'default_date_format': 'DD.MM.YYYY'})
     ws = wb.add_worksheet('Отчёт')
@@ -49,15 +69,22 @@ def write_report(path, title, rep, cfg=None, src_label='', warnings=None):
                              'border_color': LINE, 'bg_color': '#F5F6F8',
                              'num_format': 'DD.MM.YYYY'})
 
+    f_red = wb.add_format({'font_color': '#C24D63', 'bold': True})
+    styled_num = {k: wb.add_format({'border': 1, 'border_color': LINE, 'num_format': v})
+                  for k, v in STYLE_FMT.items()}
     # какие числовые колонки целые — им формат без дробной части
     col_fmt = {}
     for c in cols:
         t = types.get(c, 'text')
+        sc = st_cols.get(c, {}) if style else {}
         if t == 'date':
             col_fmt[c] = f_date
         elif t == 'number':
-            s = pd.to_numeric(df[c], errors='coerce').dropna()
-            col_fmt[c] = f_int if len(s) and bool((s % 1 == 0).all()) else f_num
+            if sc.get('fmt') in styled_num:
+                col_fmt[c] = styled_num[sc['fmt']]
+            else:
+                s = pd.to_numeric(df[c], errors='coerce').dropna()
+                col_fmt[c] = f_int if len(s) and bool((s % 1 == 0).all()) else f_num
         else:
             col_fmt[c] = f_text
 
@@ -87,7 +114,7 @@ def write_report(path, title, rep, cfg=None, src_label='', warnings=None):
         r += 1
 
     totals = rep.get('totals')
-    if totals and rep.get('mode') == 'grouped' and any(c in totals for c in cols):
+    if totals and rep.get('mode') in ('grouped', 'pivot') and any(c in totals for c in cols):
         first = True
         for j, c in enumerate(cols):
             if c in totals:
@@ -103,6 +130,11 @@ def write_report(path, title, rep, cfg=None, src_label='', warnings=None):
                 first = False
         r += 1
 
+    if style:
+        for j, c in enumerate(cols):
+            if st_cols.get(c, {}).get('neg') and types.get(c) == 'number' and len(df):
+                ws.conditional_format(HR + 1, j, HR + len(df), j,
+                                      {'type': 'cell', 'criteria': '<', 'value': 0, 'format': f_red})
     # ширины по содержимому (по первым 500 строкам)
     for j, c in enumerate(cols):
         w = len(str(c)) + 2
