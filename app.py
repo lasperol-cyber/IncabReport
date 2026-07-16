@@ -22,7 +22,7 @@ import exporter as X
 import ai as AI
 
 APP_NAME = 'Инкаб · Студия отчётов'
-APP_VERSION = '2.7.1'
+APP_VERSION = '2.7.2'
 
 # Портативная схема: данные лежат рядом с exe (или с app.py при разработке)
 if getattr(sys, 'frozen', False):
@@ -70,10 +70,10 @@ def guard(fn):
 
 class Api:
     def __init__(self):
-        self.store = E.DataStore()
-        self.window = None
-        self.last = None          # {'rep':..., 'cfg':..., 'label':..., 'warnings':[...]}
-        self.settings = self._load_settings()
+        self._store = E.DataStore()
+        self._window = None
+        self._last = None          # {'rep':..., 'cfg':..., 'label':..., 'warnings':[...]}
+        self._settings = self._load_settings()
         self._ai = None
 
     # ── настройки ─────────────────────────────────────────────────────────
@@ -94,19 +94,19 @@ class Api:
 
     @guard
     def get_settings(self):
-        return self.settings
+        return self._settings
 
     @guard
     def save_settings(self, settings):
-        self.settings.update(settings or {})
+        self._settings.update(settings or {})
         with open(SETTINGS_PATH, 'w', encoding='utf-8') as f:
-            json.dump(self.settings, f, ensure_ascii=False, indent=2)
+            json.dump(self._settings, f, ensure_ascii=False, indent=2)
         self._ai = None  # пересоздать клиента с новыми ключами
         return {'ok': True}
 
     def _ai_client(self):
         if self._ai is None:
-            self._ai = AI.AIClient(self.settings.get('ai') or {})
+            self._ai = AI.AIClient(self._settings.get('ai') or {})
         return self._ai
 
     # ── служебное ─────────────────────────────────────────────────────────
@@ -118,61 +118,61 @@ class Api:
     # ── файлы ─────────────────────────────────────────────────────────────
     @guard
     def pick_files(self):
-        paths = self.window.create_file_dialog(
+        paths = self._window.create_file_dialog(
             DLG_OPEN, allow_multiple=True,
             file_types=('Таблицы Excel и CSV (*.xlsx;*.xls;*.csv)', 'Все файлы (*.*)'))
         added, errors = 0, []
         for p in paths or []:
             try:
-                self.store.load_path(p)
+                self._store.load_path(p)
                 added += 1
             except Exception as e:
                 errors.append(f'{os.path.basename(p)}: {e}')
-        return {'added': added, 'errors': errors, 'files': self.store.meta()}
+        return {'added': added, 'errors': errors, 'files': self._store.meta()}
 
     @guard
     def files(self):
-        return {'files': self.store.meta()}
+        return {'files': self._store.meta()}
 
     @guard
     def set_sheet(self, fid, sheet):
-        self.store.set_sheet(fid, sheet)
-        return {'files': self.store.meta()}
+        self._store.set_sheet(fid, sheet)
+        return {'files': self._store.meta()}
 
     @guard
     def set_header_row(self, fid, n):
-        self.store.set_header_row(fid, n)
-        return {'files': self.store.meta()}
+        self._store.set_header_row(fid, n)
+        return {'files': self._store.meta()}
 
     @guard
     def remove_file(self, fid):
-        self.store.remove(fid)
-        return {'files': self.store.meta()}
+        self._store.remove(fid)
+        return {'files': self._store.meta()}
 
     @guard
     def preview(self, fid):
-        df, cols, types = self.store.table(fid)
+        df, cols, types = self._store.table(fid)
         return {'cols': [{'name': c, 'type': types[c]} for c in cols],
                 'rows': E.df_records(df, cap=50), 'total': int(len(df))}
 
     @guard
     def columns(self, fid):
-        _, cols, types = self.store.table(fid)
+        _, cols, types = self._store.table(fid)
         return {'cols': [{'name': c, 'type': types[c]} for c in cols]}
 
     # ── источник и отчёт ──────────────────────────────────────────────────
     @guard
     def describe_source(self, source, computed):
-        df, types, label, warnings = E.assemble(self.store, source, computed)
+        df, types, label, warnings = E.assemble(self._store, source, computed)
         return {'cols': [{'name': c, 'type': types.get(c, 'text')} for c in df.columns],
                 'rows': int(len(df)), 'label': label, 'warnings': warnings}
 
     @guard
     def build(self, cfg):
-        df, types, label, warnings = E.assemble(self.store, cfg.get('source'),
+        df, types, label, warnings = E.assemble(self._store, cfg.get('source'),
                                                 cfg.get('computed'))
         rep = E.compute_report(df, types, cfg)
-        self.last = {'rep': rep, 'cfg': cfg, 'label': label, 'warnings': warnings}
+        self._last = {'rep': rep, 'cfg': cfg, 'label': label, 'warnings': warnings}
         out = rep['out_df']
         totals = rep.get('totals')
         return {
@@ -190,7 +190,7 @@ class Api:
 
     # ── экспорт ───────────────────────────────────────────────────────────
     def _save_dialog(self, suggested, ftypes):
-        p = self.window.create_file_dialog(DLG_SAVE,
+        p = self._window.create_file_dialog(DLG_SAVE,
                                            save_filename=suggested, file_types=ftypes)
         if isinstance(p, (list, tuple)):
             p = p[0] if p else None
@@ -198,25 +198,25 @@ class Api:
 
     @guard
     def export_excel(self, name, style=None):
-        if not self.last:
+        if not self._last:
             return {'error': 'Сначала постройте отчёт'}
         path = self._save_dialog(_safe_name(name) + '.xlsx', ('Excel (*.xlsx)',))
         if not path:
             return {'cancelled': True}
-        X.write_report(path, name or 'Отчёт', self.last['rep'], self.last['cfg'],
-                       self.last['label'], self.last['warnings'], style=style)
+        X.write_report(path, name or 'Отчёт', self._last['rep'], self._last['cfg'],
+                       self._last['label'], self._last['warnings'], style=style)
         return {'path': path}
 
     @guard
     def export_csv(self, name):
-        if not self.last:
+        if not self._last:
             return {'error': 'Сначала постройте отчёт'}
         path = self._save_dialog(_safe_name(name) + '.csv', ('CSV (*.csv)',))
         if not path:
             return {'cancelled': True}
-        df = self.last['rep']['out_df'].copy()
+        df = self._last['rep']['out_df'].copy()
         for c in df.columns:
-            if self.last['rep']['out_types'].get(c) == 'date':
+            if self._last['rep']['out_types'].get(c) == 'date':
                 df[c] = df[c].dt.strftime('%d.%m.%Y')
         df.to_csv(path, sep=';', index=False, encoding='utf-8-sig', decimal=',')
         return {'path': path}
@@ -265,22 +265,22 @@ class Api:
 
     @guard
     def find_file_by_name(self, name):
-        return {'file_id': self.store.find_by_name(name)}
+        return {'file_id': self._store.find_by_name(name)}
 
     # ── пакетный режим: все шаблоны по папке с выгрузками ─────────────────
     @guard
     def batch_pick_folder(self):
-        p = self.window.create_file_dialog(DLG_FOLDER)
+        p = self._window.create_file_dialog(DLG_FOLDER)
         if isinstance(p, (list, tuple)):
             p = p[0] if p else None
         if p:
-            self.settings['batch_folder'] = p
+            self._settings['batch_folder'] = p
             self.save_settings({})
-        return {'folder': p or self.settings.get('batch_folder') or ''}
+        return {'folder': p or self._settings.get('batch_folder') or ''}
 
     @guard
     def batch_run(self, folder):
-        folder = folder or self.settings.get('batch_folder')
+        folder = folder or self._settings.get('batch_folder')
         if not folder or not os.path.isdir(folder):
             return {'error': 'Выберите папку с выгрузками'}
         tpls = self.templates_list().get('templates', [])
@@ -324,7 +324,7 @@ class Api:
     @guard
     def drill(self, cfg, group_vals):
         """Детальные строки за выбранной ячейкой свода (drill-through)."""
-        df, types, label, _ = E.assemble(self.store, cfg.get('source'), cfg.get('computed'))
+        df, types, label, _ = E.assemble(self._store, cfg.get('source'), cfg.get('computed'))
         out, total = E.drill_rows(df, types, cfg, group_vals)
         return {'cols': [{'name': c, 'type': types.get(c, 'text')} for c in out.columns],
                 'rows': E.df_records(out), 'total': total, 'label': label}
@@ -332,20 +332,20 @@ class Api:
     @guard
     def distinct_values(self, source, computed, col):
         """Частые значения колонки — подсказки в фильтрах."""
-        df, _, _, _ = E.assemble(self.store, source, computed)
+        df, _, _, _ = E.assemble(self._store, source, computed)
         uniq = int(df[col].nunique()) if col in df.columns else 0
         return {'values': E.distinct_values(df, col), 'unique': uniq}
 
     @guard
     def validate_formula(self, source, computed_before, name, expr):
         """Живая проверка формулы: тип результата и первые значения на образце."""
-        df, types, _, _ = E.assemble(self.store, source, None)
+        df, types, _, _ = E.assemble(self._store, source, None)
         return E.preview_formula(df, types, computed_before or [], name, expr)
 
     @guard
     def compare_files(self, fid_a, fid_b, key):
         """Сравнение прошлой и новой выгрузки по ключу."""
-        return E.compare_files(self.store, fid_a, fid_b, key)
+        return E.compare_files(self._store, fid_a, fid_b, key)
 
     @guard
     def ai_insights(self, diff):
@@ -357,7 +357,7 @@ class Api:
         for c in diff.get('changed', [])[:10]:
             ex = '; '.join(f"{s['key']}: {s['old']} -> {s['new']}" for s in c.get('sample', [])[:3])
             lines.append(f"Колонка «{c['col']}»: изменений {c['n']}. Примеры: {ex}")
-        gloss = self.settings.get('glossary', '')
+        gloss = self._settings.get('glossary', '')
         sys_msg = ('Ты — аналитик производственных данных завода «Инкаб». '
                    'По фактам сравнения двух выгрузок дай 3–6 коротких деловых выводов по-русски: '
                    'что важно заметить, где риски, что проверить. Только по переданным фактам, без выдумок.'
@@ -371,10 +371,10 @@ class Api:
     @guard
     def ai_formula(self, text, source, computed_before):
         """ИИ пишет формулу по описанию словами — только известные колонки и функции."""
-        df, types, _, _ = E.assemble(self.store, source, computed_before)
+        df, types, _, _ = E.assemble(self._store, source, computed_before)
         cols_types = [(c, types.get(c, 'text')) for c in df.columns]
         raw = self._ai_client().chat(AI.formula_messages(text, cols_types,
-                                     glossary=self.settings.get('glossary', '')), temperature=0.1)
+                                     glossary=self._settings.get('glossary', '')), temperature=0.1)
         s = raw.strip()
         s = re.sub(r'^```[a-zA-Z]*\s*|\s*```$', '', s).strip()
         s = s.splitlines()[0].strip().strip('`').strip()
@@ -398,11 +398,11 @@ class Api:
     def ai_suggest(self, text, source, computed, prev_cfg=None):
         """Профиль данных в промте + самопроверка исполнением: если конфигурация
         падает или фильтры дают 0 строк — ИИ получает ошибку и исправляет себя."""
-        df, types, label, _ = E.assemble(self.store, source, computed)
+        df, types, label, _ = E.assemble(self._store, source, computed)
         cols_types = [(c, types.get(c, 'text')) for c in df.columns]
         known = {c for c, _ in cols_types}
         prof = E.profile(df, types)
-        gloss = self.settings.get('glossary', '')
+        gloss = self._settings.get('glossary', '')
         today = dt.date.today().strftime('%d.%m.%Y')
 
         def ask(feedback=None):
@@ -435,9 +435,9 @@ class Api:
 
     @guard
     def ai_ask(self, question):
-        if not self.last:
+        if not self._last:
             return {'error': 'Сначала постройте отчёт — вопросы задаются по его данным'}
-        rep = self.last['rep']
+        rep = self._last['rep']
         df = rep['out_df'].head(200).copy()
         for c in df.columns:
             if rep['out_types'].get(c) == 'date':
@@ -446,9 +446,9 @@ class Api:
         totals = rep.get('totals') or {}
         totals_text = '; '.join(f'{k} = {E.cell_out(v) if not isinstance(E.cell_out(v), dict) else E.cell_out(v)["d"]}'
                                 for k, v in totals.items())
-        msgs = AI.ask_messages(question, self.last['cfg'].get('repName'),
-                               self.last['label'], csv_text, totals_text,
-                               glossary=self.settings.get('glossary', ''))
+        msgs = AI.ask_messages(question, self._last['cfg'].get('repName'),
+                               self._last['label'], csv_text, totals_text,
+                               glossary=self._settings.get('glossary', ''))
         return {'answer': self._ai_client().chat(msgs, temperature=0.3)}
 
 
@@ -485,7 +485,7 @@ def main():
     window = webview.create_window(
         APP_NAME, url=rpath(os.path.join('ui', 'index.html')), js_api=api,
         width=1400, height=880, min_size=(1120, 700), text_select=True)
-    api.window = window
+    api._window = window
     log.info('окно создано, запускаю цикл GUI')
     try:
         webview.start(debug='--debug' in sys.argv)
